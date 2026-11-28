@@ -201,7 +201,7 @@ renderJobCard = function(id, j) {
     const typeLabel = j.jobType === 'offer' ? 'Biete Hilfe' : 'Suche Hilfe';
     const color = getCategoryColor(j.category);
     return `<div class="card job-card" onclick="navigateTo('job-detail','${id}')">
-        <div class="job-card-top"><strong>${escapeHtml(j.title)}${isAdmin() ? '<span class="admin-badge">Admin</span>' : ''}</strong><span class="job-category" style="--cat:${color}">${getCategoryEmoji(j.category)} ${escapeHtml(j.category)}</span></div>
+        <div class="job-card-top"><strong>${escapeHtml(j.title)}${isAdmin() ? '<span class="admin-badge">Admin</span>' : ''}</strong><span style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span class="job-category" style="--cat:${color}">${getCategoryEmoji(j.category)} ${escapeHtml(j.category)}</span>${mfFavoriteHeartHtml(id, j)}</span></div>
         <div class="badge-line"><span class="job-type-badge">${typeLabel}</span><span class="status-badge ${getStatusClass(j.status)}">${getStatusLabel(j.status)}</span></div>
         <p class="job-desc">${escapeHtml((j.description || '').substring(0, 115))}${(j.description || '').length > 115 ? '...' : ''}</p>
         <div class="job-meta"><span>📍 ${escapeHtml(j.location)} (${dist} km)</span><span>💰 ${formatPayment(j.payment)}</span></div>
@@ -256,7 +256,7 @@ showJobDetailScreen = async function(jobId) {
     const isOwner = currentUser && currentUser.uid === job.createdBy; const canManage = isOwner || isAdmin();
     const dist = userLocation && job.lat && job.lng ? calculateDistance(userLocation.lat,userLocation.lng,job.lat,job.lng) : '?';
     document.getElementById('main-content').innerHTML = `<div class="detail-page"><div class="card detail-card" style="cursor:auto">
-        <div class="detail-head"><h2>${escapeHtml(job.title)}</h2><span class="job-category" style="--cat:${getCategoryColor(job.category)}">${getCategoryEmoji(job.category)} ${escapeHtml(job.category)}</span></div>
+        <div class="detail-head"><h2>${escapeHtml(job.title)}</h2><span style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span class="job-category" style="--cat:${getCategoryColor(job.category)}">${getCategoryEmoji(job.category)} ${escapeHtml(job.category)}</span>${mfFavoriteHeartHtml(jobId, job)}</span></div>
         <div class="badge-line"><span class="job-type-badge">${job.jobType === 'offer' ? 'Biete Hilfe' : 'Suche Hilfe'}</span><span class="status-badge ${getStatusClass(job.status)}">${getStatusLabel(job.status)}</span></div>
         <p class="detail-desc">${escapeHtml(job.description)}</p>
         <div class="detail-grid"><p>📍 ${escapeHtml(job.location)} · ${dist} km</p><p>💰 ${formatPayment(job.payment)}</p><p>Von: ${escapeHtml(job.creatorName || 'Unbekannt')}</p><p>👁 ${job.views || 0} Aufrufe</p></div>

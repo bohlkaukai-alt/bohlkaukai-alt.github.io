@@ -93,9 +93,12 @@ function renderJobCard(id, j) {
     const dist = userLocation && j.lat && j.lng ? calculateDistance(userLocation.lat, userLocation.lng, j.lat, j.lng) : '?';
     const typeLabel = j.jobType === 'offer' ? 'Biete Hilfe' : 'Suche Hilfe';
     return `<div class="card" onclick="navigateTo('job-detail','${id}')">
-        <div style="display:flex;justify-content:space-between;gap:8px">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
             <strong>${escapeHtml(j.title)}${isAdmin() ? '<span class="admin-badge">Admin</span>' : ''}</strong>
-            <span class="job-category">${escapeHtml(j.category)}</span>
+            <span style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+                <span class="job-category">${escapeHtml(j.category)}</span>
+                ${mfFavoriteHeartHtml(id, j)}
+            </span>
         </div>
         <div class="badge-line"><span class="job-type-badge">${typeLabel}</span>${j.status === 'reserviert' ? '<span class="status-badge status-reserviert">Reserviert</span>' : ''}</div>
         <p style="font-size:12px">${escapeHtml((j.description || '').substring(0, 100))}${(j.description || '').length > 100 ? '...' : ''}</p>
@@ -203,9 +206,12 @@ async function showJobDetailScreen(jobId) {
     const dist = userLocation && job.lat && job.lng ? calculateDistance(userLocation.lat, userLocation.lng, job.lat, job.lng) : '?';
     document.getElementById('main-content').innerHTML = `<div style="padding:14px">
         <div class="card" style="cursor:auto">
-            <div style="display:flex;justify-content:space-between;gap:8px">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
                 <h2>${escapeHtml(job.title)}</h2>
-                <span class="job-category">${escapeHtml(job.category)}</span>
+                <span style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+                    <span class="job-category">${escapeHtml(job.category)}</span>
+                    ${mfFavoriteHeartHtml(jobId, job)}
+                </span>
             </div>
             <div class="badge-line">
                 <span class="job-type-badge">${job.jobType === 'offer' ? 'Biete Hilfe' : 'Suche Hilfe'}</span>
