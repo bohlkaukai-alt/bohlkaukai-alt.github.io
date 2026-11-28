@@ -13,9 +13,9 @@
     --app-width: 480px;
     --shadow-soft: 0 10px 32px rgba(15, 23, 42, 0.08);
     --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.05);
-    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-    --transition: 220ms var(--ease-out);
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-spring: cubic-bezier(0.25, 1, 0.3, 1);
+    --transition: 180ms var(--ease-out);
 }
 
 html[data-theme="light"],
@@ -37,19 +37,28 @@ body[data-theme="light"] {
 
 html[data-theme="dark"],
 body[data-theme="dark"] {
-    --bg: #080D18;
-    --bg-2: #181026;
-    --surface: rgba(17, 24, 39, 0.86);
-    --surface-solid: #111827;
-    --card: rgba(31, 41, 55, 0.88);
-    --text: #F8FAFC;
-    --text-secondary: #A7B0C0;
-    --border: rgba(148, 163, 184, 0.16);
-    --popup-bg: #111827;
-    --popup-text: #F8FAFC;
-    --input-bg: rgba(15, 23, 42, 0.85);
-    --nav-bg: rgba(17, 24, 39, 0.92);
-    --chip-bg: rgba(31, 41, 55, 0.82);
+    --bg: #000000;
+    --bg-2: #0A0A0A;
+    --surface: rgba(255, 255, 255, 0.06);
+    --surface-solid: #141414;
+    --card: rgba(255, 255, 255, 0.07);
+    --text: #F5F5F5;
+    --text-secondary: #A0A0A0;
+    --border: rgba(255, 255, 255, 0.10);
+    --popup-bg: #1A1A1A;
+    --popup-text: #F5F5F5;
+    --input-bg: rgba(255, 255, 255, 0.06);
+    --nav-bg: rgba(0, 0, 0, 0.92);
+    --chip-bg: rgba(255, 255, 255, 0.08);
+}
+/* Dark Mode: reiner schwarzer Hintergrund, keine bunten Blobs. */
+html[data-theme="dark"] body,
+body[data-theme="dark"] {
+    background: #000000 !important;
+}
+html[data-theme="dark"] body::before,
+body[data-theme="dark"]::before {
+    opacity: 0 !important;
 }
 
 html { height: 100%; background: var(--bg); }
@@ -112,6 +121,21 @@ body::before {
     color: var(--text);
     flex: 1;
 }
+/* Überschrift-Farben: "MiniJob" in Blau, "Finder" in Textfarbe */
+.app-header h1 {
+    color: var(--text);
+}
+.app-header h1 span {
+    color: var(--primary-blue);
+}
+html[data-theme="dark"] .app-header h1,
+body[data-theme="dark"] .app-header h1 {
+    color: #FFFFFF;
+}
+html[data-theme="dark"] .app-header h1 span,
+body[data-theme="dark"] .app-header h1 span {
+    color: #60A5FA;
+}
 .header-logo {
     width: 30px;
     height: 30px;
@@ -120,6 +144,17 @@ body::before {
     vertical-align: middle;
     margin-right: 6px;
     box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+}
+/* Dark Mode: Logo mit weißem Hintergrund, damit schwarze Elemente (wie das M) sichtbar werden */
+html[data-theme="dark"] .header-logo,
+body[data-theme="dark"] .header-logo {
+    background: rgba(255, 255, 255, 0.9);
+    padding: 3px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.app-header h1 span {
+    display: inline-flex;
+    align-items: center;
 }
 
 .app-header h1 span,
@@ -2247,7 +2282,7 @@ body.verify-email-mode #bottom-nav {
 
     html[data-theme="dark"] .app-header,
     body[data-theme="dark"] .app-header {
-        background: rgba(15, 23, 42, 0.88);
+        background: rgba(0, 0, 0, 0.88);
     }
 
     .app-header h1 {
@@ -2444,7 +2479,7 @@ body.verify-email-mode #bottom-nav {
 
     html[data-theme="dark"] .bottom-nav,
     body[data-theme="dark"] .bottom-nav {
-        background: rgba(15, 23, 42, 0.92);
+        background: rgba(0, 0, 0, 0.92);
     }
 
     .bottom-nav.hidden {
@@ -2840,16 +2875,27 @@ body.is-chat-open .main-content {
 body.is-chat-open .toast {
     bottom: max(18px, env(safe-area-inset-bottom));
 }
+/* Schnellere, cleanere Animationen */
+.main-content > *:not(#jobs-list):not(.jobs-grid):not(.map-container):not(.chat-shell):not(.chat-shell-private):not(.spinner):not(.tutorial-overlay) {
+    animation: itemIn 0.28s var(--ease-out) backwards;
+}
+.chat-list-page .chat-row,
+.chat-list-page .card {
+    animation: itemIn 0.28s var(--ease-out) backwards;
+}
+.settings-page .settings-item {
+    animation: itemIn 0.25s var(--ease-out) backwards;
+}
 
 /* ---------- Feinere Interaktionen & Animationen ---------- */
 @keyframes cardIn {
-    from { opacity: 0; transform: translateY(16px); }
+    from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
 #jobs-list .card,
 .jobs-grid .card {
-    animation: cardIn 0.5s var(--ease-out) backwards;
+    animation: cardIn 0.35s var(--ease-out) backwards;
 }
 #jobs-list .card:nth-child(2), .jobs-grid .card:nth-child(2) { animation-delay: 45ms; }
 #jobs-list .card:nth-child(3), .jobs-grid .card:nth-child(3) { animation-delay: 90ms; }
@@ -2865,7 +2911,7 @@ body.is-chat-open .toast {
 }
 
 .toast {
-    animation: toastFade 0.35s var(--ease-out);
+    animation: toastFade 0.25s var(--ease-out);
 }
 
 .btn {
@@ -2929,7 +2975,7 @@ body[data-device="desktop"] .nav-item.active .material-icons { color: var(--prim
 
 /* Seiteninhalte blenden gestaffelt ein (ohne Job-Liste/Karte/Chat – die haben eigene Animationen). */
 @keyframes itemIn {
-    from { opacity: 0; transform: translateY(12px); }
+    from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -2952,7 +2998,7 @@ body[data-device="desktop"] .nav-item.active .material-icons { color: var(--prim
     to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 .bottom-nav {
-    animation: navRise 0.55s var(--ease-spring) 0.1s backwards;
+    animation: navRise 0.35s var(--ease-spring) 0.05s backwards;
 }
 html[data-device="tablet"] .bottom-nav,
 body[data-device="tablet"] .bottom-nav {
