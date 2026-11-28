@@ -21,6 +21,16 @@ function mfIsFavorite(jobId) {
 function mfDisplayName() {
     return currentUser?.name || currentUser?.email || 'Jemand';
 }
+// Name immer aus dem echten Benutzerprofil holen – nicht aus einem zwischengespeicherten Wert.
+async function mfResolveLikerName(uid, fallback) {
+    if (!uid || !db) return fallback || 'Jemand';
+    try {
+        const snap = await db.collection('users').doc(uid).get().catch(() => null);
+        const data = snap && snap.exists ? snap.data() : null;
+        if (data && data.name) return data.name;
+    } catch (e) {}
+    return fallback || 'Jemand';
+}
 function mfFavoriteHeartHtml(jobId, job) {
     const liked = mfIsFavorite(jobId);
     return `<button class="fav-heart ${liked ? 'liked' : ''}" data-id="${escapeHtml(jobId)}"
@@ -82,12 +92,12 @@ async function toggleFavorite(btn) {
     showToast('Zu Favoriten hinzugefügt');
     if (typeof refreshFavoriteCounts === 'function') refreshFavoriteCounts();
 
-    const name = mfDisplayName();
+    const name = await mfResolveLikerName(currentUser.uid, mfDisplayName());
     const likeRef = db.collection('chats').doc(`fav_${jobId}_${currentUser.uid}`);
     try {
         const existing = await likeRef.get().catch(() => null);
         if (job.createdBy && job.createdBy !== currentUser.uid) {
-            const text = `${name} hat deinen Minijob geliked.`;
+            const text = `${name} hat deinen Minijob „${job.title}“ geliked.`;
             if (!existing || !existing.exists) {
                 await likeRef.set({
                     type: 'favorite',
@@ -96,6 +106,7 @@ async function toggleFavorite(btn) {
                     jobTitle: job.title,
                     ownerId: job.createdBy,
                     likerId: currentUser.uid,
+                    likerUid: currentUser.uid,
                     likerName: name,
                     text,
                     lastMessage: text,
@@ -108,6 +119,12 @@ async function toggleFavorite(btn) {
             } else if (existing.data() && existing.data().active === false) {
                 await likeRef.update({
                     active: true,
+                    jobId,
+                    jobTitle: job.title,
+                    ownerId: job.createdBy,
+                    likerId: currentUser.uid,
+                    likerUid: currentUser.uid,
+                    likerName: name,
                     text,
                     lastMessage: text,
                     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -193,15 +210,16 @@ function mfStartLikeListener() {
     if (favoriteLikeListener) { favoriteLikeListener(); favoriteLikeListener = null; }
     if (!currentUser || !db) return;
     favoriteLikeListener = db.collection('chats').where('participants', 'array-contains', currentUser.uid)
-        .onSnapshot(snap => {
+        .onSnapshot(async snap => {
             const ids = snap.docs.filter(d => d.data().type === 'favorite' && d.data().active !== false && d.data().ownerId === currentUser.uid).map(d => d.id);
             if (mfKnownLikeIds) {
-                snap.docChanges().forEach(change => {
+                for (const change of snap.docChanges()) {
                     const data = change.doc.data();
                     if (change.type === 'added' && data.type === 'favorite' && data.active !== false && data.ownerId === currentUser.uid && !mfKnownLikeIds.includes(change.doc.id)) {
-                        mfShowLikeNotification(data.likerName || 'Jemand', data.jobTitle || '');
+                        const who = await mfResolveLikerName(data.likerId || data.likerUid, data.likerName);
+                        mfShowLikeNotification(who, data.jobTitle || '');
                     }
-                });
+                }
             }
             mfKnownLikeIds = ids;
         }, () => { mfKnownLikeIds = []; });
@@ -215,7 +233,7 @@ function showFavoriteNotifications() {
     if (favoritesUnsubscribe) { favoritesUnsubscribe(); favoritesUnsubscribe = null; }
     favoritesUnsubscribe = db.collection('chats')
         .where('participants', 'array-contains', currentUser.uid)
-        .onSnapshot(snap => {
+        .onSnapshot(async snap => {
             const area = document.getElementById('mf-permission-area');
             if (area) area.innerHTML = mfPermissionMarkup();
             const likes = snap.docs.filter(d => d.data().type === 'favorite' && d.data().active !== false && d.data().ownerId === currentUser.uid);
@@ -223,22 +241,24 @@ function showFavoriteNotifications() {
                 main.innerHTML = chatTabsMarkup() + `<div id="mf-permission-area">${mfPermissionMarkup()}</div><div class="empty-state">Noch keine Favoriten-Benachrichtigungen. Wenn jemand deinen Minijob liket, erscheint es hier.</div>`;
                 return;
             }
-            const rows = likes
+            const rows = await Promise.all(likes
                 .sort((a, b) => qTimestampMs(b.data().createdAt) - qTimestampMs(a.data().createdAt))
-                .map(d => {
+                .map(async d => {
                     const like = d.data();
+                    const name = await mfResolveLikerName(like.likerId || like.likerUid, like.likerName);
+                    const text = `${name} hat deinen Minijob „${like.jobTitle || ''}“ geliked.`;
                     const unread = Number(like.unreadCounts?.[currentUser.uid] || 0);
-                    const initial = escapeHtml((like.likerName || 'J').charAt(0).toUpperCase());
+                    const initial = escapeHtml((name || 'J').charAt(0).toUpperCase());
                     return `<div class="card chat-row ${unread ? 'pinned' : ''}" onclick="mfOpenLike('${d.id}','${escapeJs(like.jobId || '')}')">
                         <div class="chat-avatar" style="background:#EF4444">${initial}</div>
                         <div class="chat-row-main">
-                            <div class="chat-title-line"><strong>${escapeHtml(like.likerName || 'Jemand')}</strong> ${unread ? '<b class="nav-badge">Neu</b>' : ''}</div>
-                            <p class="small-muted">${escapeHtml(like.text || '')}</p>
-                            <p class="small-muted">${escapeHtml(like.jobTitle || '')}</p>
+                            <div class="chat-title-line"><strong>${escapeHtml(name)}</strong> ${unread ? '<b class="nav-badge">Neu</b>' : ''}</div>
+                            <p class="small-muted">${escapeHtml(text)}</p>
+                            <p class="small-muted">📌 ${escapeHtml(like.jobTitle || '')}</p>
                         </div>
                         <div class="chat-row-side"><span>${formatRelative(like.createdAt)}</span></div>
                     </div>`;
-                });
+                }));
             main.innerHTML = chatTabsMarkup() + `<div id="mf-permission-area">${mfPermissionMarkup()}</div><div class="chat-list-page">${rows.join('')}</div>`;
         }, err => {
             main.innerHTML = chatTabsMarkup() + `<div class="empty-state">Fehler: ${escapeHtml(err.message)}</div>`;
