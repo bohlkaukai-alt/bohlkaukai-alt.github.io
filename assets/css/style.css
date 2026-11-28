@@ -112,6 +112,15 @@ body::before {
     color: var(--text);
     flex: 1;
 }
+.header-logo {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    border-radius: 8px;
+    vertical-align: middle;
+    margin-right: 6px;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+}
 
 .app-header h1 span,
 .brand-gradient {
