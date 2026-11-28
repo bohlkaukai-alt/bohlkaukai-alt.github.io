@@ -237,7 +237,7 @@ async function deleteFeedback(id) {
 }
 
 showChatsScreen = function() {
-    if (!requireAuth('Chats zu nutzen')) return;
+    // Gastmodus: Chat-Übersicht ist einsehbar, Schreiben bleibt über sendChatMessage() gesperrt.
     updateHeader('chats');
     qSetChatPageClass('chats');
 
@@ -401,6 +401,7 @@ sendChatMessage = async function(chatId) {
 };
 
 togglePinnedChat = async function(chatId) {
+    if (!requireAuth('Chats zu verwalten')) return;
     const nowPinned = qToggleLocalPinned(chatId);
     try {
         await db.collection('chats').doc(chatId).set({ pinnedBy: { [currentUser.uid]: nowPinned } }, { merge: true });
@@ -411,6 +412,7 @@ togglePinnedChat = async function(chatId) {
 };
 
 markChatUnread = async function(chatId) {
+    if (!requireAuth('Chats zu verwalten')) return;
     try {
         await db.collection('chats').doc(chatId).set({
             unreadCounts: { [currentUser.uid]: 1 }
@@ -423,6 +425,7 @@ markChatUnread = async function(chatId) {
 };
 
 reportChat = async function(chatId) {
+    if (!requireAuth('Chats zu melden')) return;
     const reason = prompt('Warum möchtest du den Chat melden?');
     if (!reason) return;
     try {
@@ -443,6 +446,7 @@ reportChat = async function(chatId) {
 };
 
 deleteChatForMe = async function(chatId) {
+    if (!requireAuth('Chats zu löschen')) return;
     if (!confirm('Chat aus deiner Liste löschen?')) return;
     qWriteList(localDeletedChatsKey(), [...qReadList(localDeletedChatsKey()), chatId]);
     try {
@@ -518,7 +522,7 @@ showProfileScreen = function() {
     const name = currentUser?.name || '';
     const city = currentUser?.city || localStorage.getItem('mf_city') || '';
     document.getElementById('main-content').innerHTML = `<div class="profile-page">
-        ${isGuest() ? '<div class="card" style="background:var(--accent-orange);color:#fff;cursor:auto;margin-bottom:8px"><strong>👤 Gastmodus</strong><p class="small-muted" style="color:rgba(255,255,255,0.85)">Du browsed als Gast. Registriere dich für vollen Zugriff.</p></div>' : ''}
+        ${isGuest() ? '<div class="card guest-note" style="cursor:auto;margin-bottom:8px"><strong>👤 Gastmodus</strong><p class="small-muted">Du stöberst als Gast – alles ist einsehbar. Melde dich an, um selbst Jobs zu erstellen und zu schreiben.</p></div>' : ''}
         <div class="card profile-head" style="cursor:auto">
             <div class="profile-avatar" style="background:${escapeHtml(currentUser?.profileColor || 'linear-gradient(135deg, var(--primary-blue), var(--accent-orange))')}">${escapeHtml((name || '?').charAt(0).toUpperCase())}</div>
             <h2>${escapeHtml(name)}</h2>
@@ -531,9 +535,9 @@ showProfileScreen = function() {
             <div class="card"><strong id="profile-rating">⭐ …</strong><span>Bewertung</span></div>
             <div class="card"><strong id="profile-rating-count">…</strong><span>Anzahl</span></div>
         </div>
-        ${isGuest() ? '' : '<div class="card" onclick="navigateTo(\'my-jobs\')"><strong>Meine Jobs</strong><p class="small-muted">Eigene Anzeigen verwalten</p></div>'}
+        <div class="card" onclick="navigateTo('my-jobs')"><strong>Meine Jobs</strong><p class="small-muted">Eigene Anzeigen verwalten</p></div>
         <div class="card" onclick="navigateTo('ratings')"><strong>Bewertungen</strong><p class="small-muted">Bewertungen ansehen</p></div>
-        ${isGuest() ? '' : '<div class="card" onclick="navigateTo(\'edit-profile\')"><strong>Profil bearbeiten</strong></div>'}
+        <div class="card" onclick="navigateTo('edit-profile')"><strong>Profil bearbeiten</strong></div>
         <div class="card" onclick="navigateTo('settings')"><strong>Einstellungen</strong><p class="small-muted">Datenschutz, Cookies, Design, Feedback</p></div>
         <button class="btn btn-danger" onclick="logout()">${isGuest() ? 'Gast-Session beenden' : 'Abmelden'}</button>
     </div>`;
@@ -558,7 +562,7 @@ showSettingsScreen = function() {
     updateHeader('settings');
     document.getElementById('main-content').innerHTML = `<div class="settings-page">
         <h2>Einstellungen</h2>
-        ${isGuest() ? '<div class="card" style="background:var(--accent-orange);color:#fff;cursor:auto;margin-bottom:8px"><strong>👤 Gastmodus</strong><p class="small-muted" style="color:rgba(255,255,255,0.85)">Du bist als Gast angemeldet. Manche Funktionen sind eingeschränkt.</p><button class="btn btn-outline" style="margin-top:8px;border-color:rgba(255,255,255,0.5);color:#fff" onclick="logout()">Abmelden</button></div>' : ''}
+        ${isGuest() ? '<div class="card guest-note" style="cursor:auto;margin-bottom:8px"><strong>👤 Gastmodus</strong><p class="small-muted">Du bist als Gast angemeldet. Alle Einstellungen sind einsehbar, Änderungen an Jobs und Profil brauchen ein Konto.</p><button class="btn btn-outline" style="margin-top:8px" onclick="logout()">Gast-Session beenden</button></div>' : ''}
         <div class="card" style="cursor:auto">
             ${isAdminAccount() ? `
             <div class="settings-item">

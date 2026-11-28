@@ -84,22 +84,60 @@ register = async function() {
         const r = await auth.createUserWithEmailAndPassword(e, p);
         await ensureUserProfile(r.user, { name: n, email: e, age, city, bio: '', profileColor: '#2563EB' });
         localStorage.setItem('mf_city', city);
-        showToast('Registriert');
+        try { await r.user.sendEmailVerification(); } catch (_) {}
+        showVerificationScreen(e);
     } catch(err) { showInlineAuthError(getAuthErrorMessage(err)); }
     finally { if (btn) { btn.disabled = false; btn.textContent = 'Registrieren'; } }
 };
+function showVerificationScreen(email) {
+    document.getElementById('main-content').innerHTML = `
+        <div class="login-screen">
+            <div class="login-card" style="text-align:center">
+                <div class="login-logo">✉️</div>
+                <h2 class="login-title"><span class="brand-gradient">E-Mail</span> bestätigen</h2>
+                <p class="login-subtitle">Wir haben einen Bestätigungslink an <strong>${escapeHtml(email)}</strong> gesendet.</p>
+                <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:12px 0;text-align:left;font-size:13px">
+                    <strong>Checklisten:</strong>
+                    <ul style="margin:6px 0 0 16px;padding:0;line-height:1.7">
+                        <li>Posteingang prüfen</li>
+                        <li style="color:var(--accent-orange)">⚠️ <strong>Spam-/Junk-Ordner</strong> prüfen</li>
+                        <li>E-Mail-Adresse auf Tippfehler prüfen</li>
+                    </ul>
+                </div>
+                <button class="btn btn-accent" onclick="resendVerification()" style="margin-top:12px">Erneut senden</button>
+                <button class="btn btn-outline" onclick="checkVerificationAndContinue()" style="margin-top:8px">Ich habe bestätigt → Weiter</button>
+                <button class="btn btn-outline" onclick="showLoginScreen()" style="margin-top:8px">Zurück zum Login</button>
+            </div>
+        </div>`;
+}
+async function resendVerification() {
+    try {
+        const user = auth.currentUser;
+        if (user) { await user.sendEmailVerification(); showToast('Bestätigungslink erneut gesendet!'); }
+        else { showToast('Nicht eingeloggt.'); }
+    } catch (err) { showToast('Fehler: ' + getAuthErrorMessage(err)); }
+}
+async function checkVerificationAndContinue() {
+    try {
+        const user = auth.currentUser;
+        if (user) { await user.reload(); }
+        if (user && user.emailVerified) { showToast('E-Mail bestätigt!'); afterSuccessfulAuth(); }
+        else { showToast('E-Mail noch nicht bestätigt. Prüfe deinen Posteingang.'); }
+    } catch (err) { showToast('Fehler: ' + getAuthErrorMessage(err)); }
+}
 const oldAfterSuccessfulAuth = afterSuccessfulAuth;
 afterSuccessfulAuth = function() {
     oldAfterSuccessfulAuth();
+    const nav = document.getElementById('bottom-nav');
+    if (nav) { nav.classList.remove('hidden'); nav.style.display = ''; }
     startUnreadBadgeListener();
     startFeedbackBadgeListener();
-    setTimeout(() => maybeStartTutorial(), 800);
-    if (isGuest()) {
-        const createBtn = document.querySelector('[data-page="create"]');
-        const chatBtn = document.querySelector('[data-page="chats"]');
-        if (createBtn) createBtn.style.display = 'none';
-        if (chatBtn) chatBtn.style.display = 'none';
-    }
+    setTimeout(() => {
+        maybeStartTutorial();
+        const nav2 = document.getElementById('bottom-nav');
+        if (nav2) { nav2.classList.remove('hidden'); nav2.style.display = ''; }
+    }, 800);
+    // Gastmodus: Alle Seiten bleiben sichtbar – nur Aktionen werden blockiert (requireAuth).
 };
 
 // ---------- JOBS ----------
@@ -171,11 +209,17 @@ renderJobCard = function(id, j) {
     </div>`;
 };
 showCreateJobScreen = function() {
-    if (!requireAuth('Jobs zu erstellen')) return;
+    // Gastmodus: Formular ist einsehbar, erstellen bleibt über createJob() gesperrt.
     updateHeader('create');
     const cats = getAllCategories().filter(c => c !== 'Alle');
     document.getElementById('main-content').innerHTML = `<div class="form-page"><h2>Job erstellen</h2>
         <div class="job-type-selector"><div class="type-option ${selectedJobType === 'offer' ? 'active' : ''}" onclick="selectJobType(event,'offer')">Ich biete Hilfe an</div><div class="type-option ${selectedJobType === 'seek' ? 'active' : ''}" onclick="selectJobType(event,'seek')">Ich suche Hilfe</div></div>
+        <label class="form-label job-kind-label" for="job-kind">Job-Art</label>
+        <select id="job-kind" class="form-input job-kind-select">
+            <option value="minijob">💼 Minijob</option>
+            <option value="ferienjob">🏖️ Ferienjob</option>
+            <option value="praktikum">🎓 Praktikum</option>
+        </select>
         <input id="job-title" class="form-input" placeholder="Titel">
         <select id="job-category" class="form-input" onchange="toggleCustomCategory()"><option value="">Kategorie</option>${cats.map(c => `<option value="${escapeHtml(c)}">${getCategoryEmoji(c)} ${escapeHtml(c)}</option>`).join('')}</select>
         <div id="custom-category-div" style="display:none"><input id="custom-category" class="form-input" placeholder="Eigene Kategorie"></div>
@@ -217,17 +261,19 @@ showJobDetailScreen = async function(jobId) {
         <p class="detail-desc">${escapeHtml(job.description)}</p>
         <div class="detail-grid"><p>📍 ${escapeHtml(job.location)} · ${dist} km</p><p>💰 ${formatPayment(job.payment)}</p><p>Von: ${escapeHtml(job.creatorName || 'Unbekannt')}</p><p>👁 ${job.views || 0} Aufrufe</p></div>
     </div>
-    ${!isOwner && !isGuest() ? `<button class="btn btn-accent" onclick="startChatForJob('${jobId}', true)">Jetzt bewerben</button><button class="btn btn-outline" onclick="startChatForJob('${jobId}')">Nachricht senden</button>` : ''}
+    ${!isOwner ? `<button class="btn btn-accent" onclick="startChatForJob('${jobId}', true)">Jetzt bewerben</button><button class="btn btn-outline" onclick="startChatForJob('${jobId}')">Nachricht senden</button>` : ''}
     <button class="btn btn-outline" onclick="showMapForJob('${jobId}')">Auf Karte anzeigen</button>
     ${canManage ? `<button class="btn btn-primary" onclick="navigateTo('edit-job','${jobId}')">Bearbeiten</button><button class="btn btn-outline" onclick="toggleJobStatus('${jobId}', '${job.status === 'reserviert' ? 'offen' : 'reserviert'}')">${job.status === 'reserviert' ? 'Wieder öffnen' : 'Reservieren'}</button><button class="btn btn-outline" onclick="showCompleteJobModal('${jobId}')">Als erledigt markieren</button><button class="btn btn-danger" onclick="deleteJob('${jobId}')">Löschen</button>` : ''}</div>`;
 };
-toggleJobStatus = async function(jobId, status) { await db.collection('jobs').doc(jobId).update({ status, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }); showToast(status === 'reserviert' ? 'Reserviert' : 'Wieder geöffnet'); showJobDetailScreen(jobId); };
+toggleJobStatus = async function(jobId, status) { if (!requireAuth('den Job-Status zu ändern')) return; await db.collection('jobs').doc(jobId).update({ status, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }); showToast(status === 'reserviert' ? 'Reserviert' : 'Wieder geöffnet'); showJobDetailScreen(jobId); };
 function showCompleteJobModal(jobId) {
+    if (!requireAuth('Jobs abzuschließen')) return;
     document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay" id="rating-modal"><div class="modal-content"><h3>Job abschließen</h3><p class="small-muted">Optional eine Bewertung vergeben.</p><div class="star-rating" id="rating-stars">${[1,2,3,4,5].map(i=>`<span class="star" onclick="setRatingValue(${i})">★</span>`).join('')}</div><textarea id="rating-text" class="form-textarea" placeholder="Kommentar optional"></textarea><button class="btn btn-accent" onclick="completeJob('${jobId}')">Abschließen</button><button class="btn btn-outline" onclick="document.getElementById('rating-modal').remove()">Abbrechen</button></div></div>`);
     window.currentRatingValue = 5; setRatingValue(5);
 }
 function setRatingValue(v) { window.currentRatingValue = v; document.querySelectorAll('#rating-stars .star').forEach((s,i)=>s.classList.toggle('active', i < v)); }
 async function completeJob(jobId) {
+    if (!requireAuth('Jobs abzuschließen')) return;
     const doc = await db.collection('jobs').doc(jobId).get(); const job = doc.data();
     await db.collection('jobs').doc(jobId).update({ status:'erledigt', updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
     await db.collection('ratings').add({ jobId, jobTitle: job?.title || '', ratedUserId: job?.createdBy || '', fromUserId: currentUser.uid, stars: window.currentRatingValue || 5, text: document.getElementById('rating-text')?.value.trim() || '', createdAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(()=>{});
@@ -472,7 +518,7 @@ showProfileScreen = async function() {
     document.getElementById('main-content').innerHTML = `<div class="profile-page"><div class="card profile-head" style="cursor:auto"><div class="profile-avatar" style="background:${escapeHtml(color)}">${escapeHtml((currentUser?.name || '?').charAt(0).toUpperCase())}</div><h2>${escapeHtml(currentUser?.name || '')}</h2><p class="small-muted">${escapeHtml(currentUser?.city || localStorage.getItem('mf_city') || '')}</p><p>${escapeHtml(currentUser?.bio || '')}</p>${isAdmin()?'<span class="admin-badge">Admin</span>':''}</div><div class="stats-grid"><div class="card"><strong>${activeJobs}</strong><span>Aktive Jobs</span></div><div class="card"><strong>⭐ ${avg}</strong><span>Bewertung</span></div><div class="card"><strong>${ratings.length}</strong><span>Anzahl</span></div></div><div class="card" onclick="navigateTo('my-jobs')"><strong>Meine Jobs</strong><p class="small-muted">Eigene Anzeigen verwalten</p></div><div class="card" onclick="navigateTo('ratings')"><strong>Bewertungen</strong><p class="small-muted">Bewertungen ansehen</p></div><div class="card" onclick="navigateTo('edit-profile')"><strong>Profil bearbeiten</strong></div><div class="card" onclick="navigateTo('settings')"><strong>Einstellungen</strong><p class="small-muted">Dark Mode, Sounds, Kategorien, Wohnort</p></div><button class="btn btn-danger" onclick="logout()">Abmelden</button></div>`;
 };
 editProfileScreen = function() {
-    if (!requireAuth('Profil zu bearbeiten')) return;
+    // Gastmodus: Ansicht ist einsehbar, Speichern bleibt über saveProfile() gesperrt.
     updateHeader('edit-profile');
     const colors = ['#2563EB','#EF4444','#F97316','#22C55E','#7C3AED','#EC4899','#0EA5E9','#14B8A6','#64748B','#111827'];
     const currentColor = currentUser.profileColor || '#2563EB';
@@ -670,7 +716,9 @@ function startTutorial(force){
     if(force) localStorage.removeItem('mf_tutorial_done');
     window.__tutorialSteps = getTutorialSteps();
     window.__tutorialIndex = 0;
+    window.__tutorialSkipCount = 0;
     ensureTutorialOverlay();
+    bindTutorialReposition();
     applyTutorialStep(0, false);
 }
 
@@ -718,133 +766,238 @@ function finishTutorial(){
     }
     window.__tutorialSteps = null;
     window.__tutorialIndex = null;
+    window.__tutorialToken = (window.__tutorialToken || 0) + 1;   // laufende Suchen abbrechen
+    window.__tutorialSkips = 0;
+    clearTimeout(window.__tutorialRepositionTimer);
 }
 
 function showTutorialStep(i, steps){
     steps = steps || window.__tutorialSteps || getTutorialSteps();
     if(i >= steps.length){ finishTutorial(); return; }
     if(i < 0) i = 0;
+    // Richtung merken, damit ein übersprungener Schritt in die gleiche Richtung weiterläuft.
+    const prev = (typeof window.__tutorialIndex === 'number') ? window.__tutorialIndex : i;
+    window.__tutorialDir = i < prev ? -1 : (i > prev ? 1 : (window.__tutorialDir || 1));
     window.__tutorialSteps = steps;
+    window.__tutorialIndex = i;
+    ensureTutorialOverlay();
+    bindTutorialReposition();
     const needsPageChange = steps[i].page && currentPage !== steps[i].page;
 
-    ensureTutorialOverlay();
+    document.querySelectorAll('.tutorial-target-active').forEach(el => el.classList.remove('tutorial-target-active'));
 
     if(needsPageChange){
-        document.querySelectorAll('.tutorial-target-active').forEach(el => el.classList.remove('tutorial-target-active'));
         navigateTo(steps[i].page, null, false);
-        setTimeout(() => applyTutorialStep(i, true), 250);
+        // navigateTo selbst wartet 180ms, danach läuft der .32s Page-Fade – Inhalt erst ~500ms stabil.
+        setTimeout(() => applyTutorialStep(i, true), 500);
     } else {
         applyTutorialStep(i, true);
     }
 }
 
+function resolveTutorialTarget(step){
+    if(!step || !step.selector) return null;
+    let el = null;
+    try { el = document.querySelector(step.selector); } catch(e) { return null; }
+    if(!el) return null;
+    const r = el.getBoundingClientRect();
+    if(r.width < 1 || r.height < 1) return null;   // existiert noch nicht oder ist versteckt
+    return el;
+}
+
+function findTutorialTarget(step, token, done, attempt){
+    attempt = attempt || 0;
+    if(token !== window.__tutorialToken || !window.__tutorialSteps) return;
+    const el = resolveTutorialTarget(step);
+    if(el){ done(el); return; }
+    if(attempt >= 30){ done(null); return; }        // ~3s warten (Standort-Pill, langsame Seiten)
+    setTimeout(() => findTutorialTarget(step, token, done, attempt + 1), 100);
+}
+
+function scrollTutorialTargetIntoView(target){
+    // scroll-behavior:smooth würde das Messen ungenau machen -> temporär abschalten.
+    const scrollers = [];
+    let el = target.parentElement;
+    while(el){
+        let cs = null;
+        try { cs = getComputedStyle(el); } catch(e) { break; }
+        if(cs.overflowY !== 'visible' || cs.overflowX !== 'visible') scrollers.push(el);
+        el = el.parentElement;
+    }
+    const prev = scrollers.map(s => s.style.scrollBehavior);
+    scrollers.forEach(s => { s.style.scrollBehavior = 'auto'; });
+    try { target.scrollIntoView({ block: 'center', inline: 'center' }); } catch(e) {}
+    scrollers.forEach((s, k) => { s.style.scrollBehavior = prev[k]; });
+}
+
+function skipTutorialStep(i, steps){
+    // Ziel existiert auf diesem Gerät nicht -> Schritt überspringen statt #app zu rahmen.
+    window.__tutorialSkips = (window.__tutorialSkips || 0) + 1;
+    if(window.__tutorialSkips > steps.length){ finishTutorial(); return; }
+    const next = i + (window.__tutorialDir === -1 ? -1 : 1);
+    if(next < 0 || next >= steps.length){ finishTutorial(); return; }
+    showTutorialStep(next, steps);
+}
+
+function placeTutorialStep(target, step, i, animate){
+    const steps = window.__tutorialSteps;
+    const o = document.getElementById('tutorial-overlay');
+    if(!o || !steps || window.__tutorialIndex !== i) return;
+
+    scrollTutorialTargetIntoView(target);
+
+    const draw = () => {
+        if(!window.__tutorialSteps || window.__tutorialIndex !== i) return;
+        const o2 = document.getElementById('tutorial-overlay');
+        if(!o2) return;
+        // Neu vermessen: Inhalte können sich zwischenzeitlich verschoben haben.
+        const t = resolveTutorialTarget(step) || target;
+        t.classList.add('tutorial-target-active');
+
+        const pad = 8;
+        const r = t.getBoundingClientRect();
+        const ft = Math.max(4, r.top - pad);
+        const fl = Math.max(4, r.left - pad);
+        const fr = Math.min(window.innerWidth - 4, r.right + pad);
+        const fb = Math.min(window.innerHeight - 4, r.bottom + pad);
+        const fw = Math.max(40, fr - fl);
+        const fh = Math.max(40, fb - ft);
+
+        const boxW = Math.min(340, window.innerWidth - 32);
+        const boxH = 260;
+        const gap = 16;
+        const isTall = fh > fw * 1.5;
+        let boxTop, boxLeft;
+
+        if(isTall){
+            const spaceRight = window.innerWidth - fr - gap;
+            const spaceLeft = fl - gap;
+            if(spaceRight >= boxW + 12){ boxLeft = fr + gap; boxTop = Math.max(8, Math.min(ft + fh / 2 - boxH / 2, window.innerHeight - boxH - 8)); }
+            else if(spaceLeft >= boxW + 12){ boxLeft = fl - gap - boxW; boxTop = Math.max(8, Math.min(ft + fh / 2 - boxH / 2, window.innerHeight - boxH - 8)); }
+            else { boxLeft = Math.max(8, fl); boxTop = Math.max(8, ft - gap - boxH); }
+        } else {
+            const spaceAbove = ft - gap;
+            const spaceBelow = window.innerHeight - fb - gap;
+            if(spaceAbove >= boxH + 12) boxTop = ft - gap - boxH;
+            else if(spaceBelow >= boxH + 12) boxTop = fb + gap;
+            else boxTop = Math.max(8, Math.min(ft - gap - boxH, window.innerHeight - boxH - 8));
+            boxTop = Math.max(8, Math.min(boxTop, window.innerHeight - boxH - 8));
+            const targetCenterX = fl + fw / 2;
+            boxLeft = targetCenterX - boxW / 2;
+            boxLeft = Math.max(8, Math.min(boxLeft, window.innerWidth - boxW - 8));
+        }
+
+        const shadeTop = o2.querySelector('.tutorial-shade-top');
+        const shadeLeft = o2.querySelector('.tutorial-shade-left');
+        const shadeRight = o2.querySelector('.tutorial-shade-right');
+        const shadeBottom = o2.querySelector('.tutorial-shade-bottom');
+        const frame = o2.querySelector('.tutorial-frame');
+        const box = o2.querySelector('.tutorial-box-floating');
+        const content = o2.querySelector('.tut-content');
+
+        if(animate){
+            frame.style.transition = 'top .32s cubic-bezier(.4,0,.2,1), left .32s cubic-bezier(.4,0,.2,1), width .32s cubic-bezier(.4,0,.2,1), height .32s cubic-bezier(.4,0,.2,1)';
+            shadeTop.style.transition = shadeLeft.style.transition = shadeRight.style.transition = shadeBottom.style.transition = 'all .32s ease';
+            box.style.transition = 'left .35s cubic-bezier(.4,0,.2,1), top .35s cubic-bezier(.4,0,.2,1)';
+            content.classList.add('tut-fading');
+        } else {
+            frame.style.transition = 'none';
+            shadeTop.style.transition = shadeLeft.style.transition = shadeRight.style.transition = shadeBottom.style.transition = 'none';
+            box.style.transition = 'none';
+        }
+
+        shadeTop.style.height = ft + 'px';
+        shadeLeft.style.top = ft + 'px'; shadeLeft.style.left = '0'; shadeLeft.style.width = fl + 'px'; shadeLeft.style.height = fh + 'px';
+        shadeRight.style.top = ft + 'px'; shadeRight.style.left = fr + 'px'; shadeRight.style.width = Math.max(0, window.innerWidth - fr) + 'px'; shadeRight.style.height = fh + 'px';
+        shadeBottom.style.top = fb + 'px'; shadeBottom.style.height = Math.max(0, window.innerHeight - fb) + 'px';
+
+        frame.style.top = ft + 'px';
+        frame.style.left = fl + 'px';
+        frame.style.width = fw + 'px';
+        frame.style.height = fh + 'px';
+
+        box.style.left = boxLeft + 'px';
+        box.style.top = boxTop + 'px';
+
+        const updateText = () => {
+            o2.querySelector('.tut-title').innerHTML = step.title;
+            o2.querySelector('.tut-text').textContent = step.text;
+            o2.querySelector('.tut-step').textContent = `Schritt ${i+1}/${steps.length}`;
+            o2.querySelector('.tut-pct').textContent = Math.round(((i+1)/steps.length)*100) + '%';
+            o2.querySelector('.tut-bar').style.width = ((i+1)/steps.length)*100 + '%';
+            o2.querySelector('.tut-btn-back').style.display = i > 0 ? '' : 'none';
+            const nextBtn = o2.querySelector('.tut-btn-next');
+            nextBtn.textContent = i === steps.length - 1 ? 'Fertig' : 'Weiter';
+        };
+
+        window.__tutorialPlaceAt = Date.now();
+        window.__tutorialSkips = 0;   // Ziel gefunden -> Sprung-Zähler zurücksetzen
+
+        if(animate){
+            setTimeout(() => { updateText(); content.classList.remove('tut-fading'); }, 160);
+        } else {
+            updateText();
+            requestAnimationFrame(() => { content.classList.remove('tut-fading'); });
+        }
+    };
+
+    if(animate) setTimeout(draw, 80); else requestAnimationFrame(draw);
+}
+
 function applyTutorialStep(i, animate){
     const steps = window.__tutorialSteps;
     if(!steps) return;
+    if(i >= steps.length){ finishTutorial(); return; }
     const step = steps[i];
     window.__tutorialIndex = i;
+    const token = (window.__tutorialToken = (window.__tutorialToken || 0) + 1);
 
     document.querySelectorAll('.tutorial-target-active').forEach(el => el.classList.remove('tutorial-target-active'));
 
-    requestAnimationFrame(() => {
-        let target = step.selector ? document.querySelector(step.selector) : null;
-        if(!target) target = document.getElementById('app') || document.body;
-        try { target.scrollIntoView({ block:'center', inline:'center', behavior:'auto' }); } catch(e) {}
-        if(step.onShow) step.onShow();
+    // 1) Ziel asynchron suchen (Standort-Pill, langsam gerenderte Seiten)
+    findTutorialTarget(step, token, (target) => {
+        if(token !== window.__tutorialToken || !window.__tutorialSteps) return;
+        if(!target){ skipTutorialStep(i, steps); return; }
 
+        // 2) onShow ausführen, BEVOR gemessen wird
+        if(step.onShow){ try { step.onShow(); } catch(e){} }
+
+        // 3) kurz warten (Layout kann sich ändern), dann final platzieren
         setTimeout(() => {
-            const o = document.getElementById('tutorial-overlay');
-            if(!o) return;
-
-            const pad = 8;
-            const r = target.getBoundingClientRect();
-            const ft = Math.max(4, r.top - pad);
-            const fl = Math.max(4, r.left - pad);
-            const fr = Math.min(window.innerWidth - 4, r.right + pad);
-            const fb = Math.min(window.innerHeight - 4, r.bottom + pad);
-            const fw = Math.max(40, fr - fl);
-            const fh = Math.max(40, fb - ft);
-
-            target.classList.add('tutorial-target-active');
-
-            const boxW = Math.min(340, window.innerWidth - 32);
-            const boxH = 260;
-            const gap = 16;
-            const isTall = fh > fw * 1.5;
-            let boxTop, boxLeft;
-
-            if(isTall){
-                const spaceRight = window.innerWidth - fr - gap;
-                const spaceLeft = fl - gap;
-                if(spaceRight >= boxW + 12){ boxLeft = fr + gap; boxTop = Math.max(8, Math.min(ft + fh / 2 - boxH / 2, window.innerHeight - boxH - 8)); }
-                else if(spaceLeft >= boxW + 12){ boxLeft = fl - gap - boxW; boxTop = Math.max(8, Math.min(ft + fh / 2 - boxH / 2, window.innerHeight - boxH - 8)); }
-                else { boxLeft = Math.max(8, fl); boxTop = Math.max(8, ft - gap - boxH); }
-            } else {
-                const spaceAbove = ft - gap;
-                const spaceBelow = window.innerHeight - fb - gap;
-                if(spaceAbove >= boxH + 12) boxTop = ft - gap - boxH;
-                else if(spaceBelow >= boxH + 12) boxTop = fb + gap;
-                else boxTop = Math.max(8, Math.min(ft - gap - boxH, window.innerHeight - boxH - 8));
-                boxTop = Math.max(8, Math.min(boxTop, window.innerHeight - boxH - 8));
-                const targetCenterX = fl + fw / 2;
-                boxLeft = targetCenterX - boxW / 2;
-                boxLeft = Math.max(8, Math.min(boxLeft, window.innerWidth - boxW - 8));
-            }
-
-            const shadeTop = o.querySelector('.tutorial-shade-top');
-            const shadeLeft = o.querySelector('.tutorial-shade-left');
-            const shadeRight = o.querySelector('.tutorial-shade-right');
-            const shadeBottom = o.querySelector('.tutorial-shade-bottom');
-            const frame = o.querySelector('.tutorial-frame');
-            const box = o.querySelector('.tutorial-box-floating');
-            const content = o.querySelector('.tut-content');
-
-            if(animate){
-                frame.style.transition = 'top .32s cubic-bezier(.4,0,.2,1), left .32s cubic-bezier(.4,0,.2,1), width .32s cubic-bezier(.4,0,.2,1), height .32s cubic-bezier(.4,0,.2,1)';
-                shadeTop.style.transition = shadeLeft.style.transition = shadeRight.style.transition = shadeBottom.style.transition = 'all .32s ease';
-                box.style.transition = 'left .35s cubic-bezier(.4,0,.2,1), top .35s cubic-bezier(.4,0,.2,1)';
-
-                content.classList.add('tut-fading');
-            } else {
-                frame.style.transition = 'none';
-                shadeTop.style.transition = shadeLeft.style.transition = shadeRight.style.transition = shadeBottom.style.transition = 'none';
-                box.style.transition = 'none';
-            }
-
-            shadeTop.style.height = ft + 'px';
-            shadeLeft.style.top = ft + 'px'; shadeLeft.style.left = '0'; shadeLeft.style.width = fl + 'px'; shadeLeft.style.height = fh + 'px';
-            shadeRight.style.top = ft + 'px'; shadeRight.style.left = fr + 'px'; shadeRight.style.width = Math.max(0, window.innerWidth - fr) + 'px'; shadeRight.style.height = fh + 'px';
-            shadeBottom.style.top = fb + 'px'; shadeBottom.style.height = Math.max(0, window.innerHeight - fb) + 'px';
-
-            frame.style.top = ft + 'px';
-            frame.style.left = fl + 'px';
-            frame.style.width = fw + 'px';
-            frame.style.height = fh + 'px';
-
-            box.style.left = boxLeft + 'px';
-            box.style.top = boxTop + 'px';
-
-            const updateText = () => {
-                o.querySelector('.tut-title').innerHTML = step.title;
-                o.querySelector('.tut-text').textContent = step.text;
-                o.querySelector('.tut-step').textContent = `Schritt ${i+1}/${steps.length}`;
-                o.querySelector('.tut-pct').textContent = Math.round(((i+1)/steps.length)*100) + '%';
-                o.querySelector('.tut-bar').style.width = ((i+1)/steps.length)*100 + '%';
-                o.querySelector('.tut-btn-back').style.display = i > 0 ? '' : 'none';
-                const nextBtn = o.querySelector('.tut-btn-next');
-                nextBtn.textContent = i === steps.length - 1 ? 'Fertig' : 'Weiter';
-            };
-
-            if(animate){
-                setTimeout(() => { updateText(); content.classList.remove('tut-fading'); }, 160);
-            } else {
-                updateText();
-                requestAnimationFrame(() => { content.classList.remove('tut-fading'); });
-            }
-        }, animate ? 50 : 0);
+            if(token !== window.__tutorialToken || !window.__tutorialSteps) return;
+            const t2 = resolveTutorialTarget(step);
+            if(!t2){ skipTutorialStep(i, steps); return; }
+            placeTutorialStep(t2, step, i, animate);
+        }, 150);
     });
 }
 
+function repositionTutorial(animate){
+    if(!window.__tutorialSteps || window.__tutorialIndex == null) return;
+    if(!document.getElementById('tutorial-overlay')) return;
+    const steps = window.__tutorialSteps;
+    const i = window.__tutorialIndex;
+    const step = steps[i];
+    if(!step) return;
+    const t = resolveTutorialTarget(step);
+    if(!t) return;
+    placeTutorialStep(t, step, i, !!animate);
+}
+
+function bindTutorialReposition(){
+    if(window.__tutorialRepositionBound) return;
+    window.__tutorialRepositionBound = true;
+    const schedule = () => {
+        if(!window.__tutorialSteps || !document.getElementById('tutorial-overlay')) return;
+        clearTimeout(window.__tutorialRepositionTimer);
+        // Nicht während laufender Platzier-Animation neu zeichnen.
+        const wait = Math.max(80, (window.__tutorialPlaceAt || 0) + 460 - Date.now());
+        window.__tutorialRepositionTimer = setTimeout(() => repositionTutorial(false), wait);
+    };
+    window.addEventListener('resize', schedule);
+    window.addEventListener('orientationchange', schedule);
+    document.addEventListener('scroll', schedule, true);   // fängt auch das Scrollen von .main-content
+}
 function updateTutorialContent(o, i, steps){
     const step = steps[i];
     o.querySelector('.tut-title').innerHTML = step.title;
@@ -857,12 +1010,7 @@ function updateTutorialContent(o, i, steps){
     nextBtn.textContent = i === steps.length - 1 ? 'Fertig' : 'Weiter';
 }
 
-window.addEventListener('resize', () => {
-    if(document.getElementById('tutorial-overlay') && window.__tutorialSteps){
-        clearTimeout(window.__tutorialResizeTimer);
-        window.__tutorialResizeTimer = setTimeout(() => applyTutorialStep(window.__tutorialIndex || 0, false), 150);
-    }
-});
+// Resize/Orientation/Scroll werden zentral in bindTutorialReposition() behandelt.
 function setManualDevice(device){ localStorage.setItem('mf_manual_device', device); document.documentElement.setAttribute('data-device', device); document.body.setAttribute('data-device', device); showToast('Ansicht: '+device); }
 window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredInstallPrompt=e; setTimeout(()=>{ if(!localStorage.getItem('mf_install_hint')) { localStorage.setItem('mf_install_hint','yes'); showToast('Du kannst die App installieren.'); }},1000); });
 async function installPwa(){ if(deferredInstallPrompt){ deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt=null; } else showToast('Installation über Browser-Menü möglich.'); }
