@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&family=Poppins:wght@600;700;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css?v=v21">
+    <link rel="stylesheet" href="assets/css/style.css?v=v25">
 
     <style id="critical-app-fallback-css">
         :root {
@@ -259,10 +259,12 @@
             object-fit: contain;
             border-radius: 28px;
             box-shadow: 0 20px 50px rgba(37, 99, 235, 0.25);
-            animation: splashLogoIn 0.6s cubic-bezier(.22,1,.36,1) forwards;
+            animation: splashLogoIn 0.4s cubic-bezier(.2,0.8,.2,1) forwards;
+            background: rgba(255,255,255,0.95);
+            padding: 16px;
         }
         #splash-screen.splash-animating .splash-logo {
-            animation: splashLogoOut 0.7s cubic-bezier(.4,0,.2,1) forwards;
+            animation: splashLogoOut 0.5s cubic-bezier(.4,0,.2,1) forwards;
         }
         @keyframes splashLogoIn {
             from { opacity: 0; transform: scale(0.6); }
@@ -313,7 +315,7 @@
         });
         if ('caches' in window) {
             caches.keys().then(function(keys) {
-                return Promise.all(keys.filter(function(k){ return /^minijob-finder-v\d+/.test(k) && k !== 'minijob-finder-v22'; }).map(function(k){ return caches.delete(k); }));
+                return Promise.all(keys.filter(function(k){ return /^minijob-finder-v\d+/.test(k) && k !== 'minijob-finder-v26'; }).map(function(k){ return caches.delete(k); }));
             }).catch(function(){});
         }
         if ('serviceWorker' in navigator) {
@@ -327,7 +329,7 @@
 
 <body data-theme="light" data-device="desktop" data-orientation="landscape">
 <div id="splash-screen">
-    <img src="assets/img/logo.jpeg" alt="MiniJob Finder" class="splash-logo">
+    <img src="assets/img/logo.png" alt="MiniJob Finder" class="splash-logo">
 </div>
 <div id="app">
     <div id="app-header-container"></div>
@@ -396,14 +398,14 @@
         // 2 Sekunden Logo anzeigen, dann Animation nach oben links
         setTimeout(function () {
             splash.classList.add('splash-animating');
-            // Nach der Animation (0.7s) Fade-Out
+            // Nach der Animation (0.5s) Fade-Out
             setTimeout(function () {
                 splash.classList.add('splash-exit');
                 // Nach Fade-Out entfernen
                 setTimeout(function () {
                     if (splash.parentNode) splash.parentNode.removeChild(splash);
-                }, 450);
-            }, 700);
+                }, 350);
+            }, 500);
         }, 2000);
     })();
 </script>
