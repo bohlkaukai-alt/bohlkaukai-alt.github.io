@@ -16,7 +16,7 @@ function updateHeader(page) {
     if (back) {
         c.innerHTML = `<div class="app-header"><button class="back-arrow" onclick="goBack()" aria-label="Zurück">←</button><span class="header-title">Zurück</span>${deviceBadge}${toggle}</div>`;
     } else {
-        c.innerHTML = `<div class="app-header"><h1><span>💼 MiniJob</span> Finder</h1>${deviceBadge}${toggle}</div>`;
+        c.innerHTML = `<div class="app-header"><h1><span><img src="assets/img/logo.jpeg" alt="MiniJob" class="header-logo"> MiniJob</span> Finder</h1>${deviceBadge}${toggle}</div>`;
     }
     if (typeof updateThemeToggleButtons === 'function') updateThemeToggleButtons(document.body?.getAttribute('data-theme') || getSavedTheme());
 }
