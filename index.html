@@ -315,7 +315,7 @@
         });
         if ('caches' in window) {
             caches.keys().then(function(keys) {
-                return Promise.all(keys.filter(function(k){ return /^minijob-finder-v\d+/.test(k) && k !== 'minijob-finder-v31'; }).map(function(k){ return caches.delete(k); }));
+                return Promise.all(keys.filter(function(k){ return /^minijob-finder-v\d+/.test(k) && k !== 'minijob-finder-v32'; }).map(function(k){ return caches.delete(k); }));
             }).catch(function(){});
         }
         if ('serviceWorker' in navigator) {
@@ -386,7 +386,7 @@
 <script src="assets/js/profile.js?v=v19"></script>
 <script src="assets/js/features.js?v=v21"></script>
 <script src="assets/js/quality.js?v=v22"></script>
-<script src="assets/js/favorites.js?v=v21"></script>
+<script src="assets/js/favorites.js?v=v22"></script>
 <script src="assets/js/security-quality.js?v=v18"></script>
 <script src="assets/js/minijob-limit.js?v=v18"></script>
 <script src="assets/js/job-kind.js?v=v18"></script>
