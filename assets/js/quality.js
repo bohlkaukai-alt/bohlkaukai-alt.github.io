@@ -163,8 +163,10 @@ startUnreadBadgeListener = function() {
         .onSnapshot(snap => {
             let total = 0;
             snap.docs.forEach(d => {
+                const c = d.data();
+                if (c.type === 'favorite' && c.active === false) return;
                 if (qIsDeletedChat(d.id)) return;
-                total += Number(d.data().unreadCounts?.[currentUser.uid] || 0);
+                total += Number(c.unreadCounts?.[currentUser.uid] || 0);
             });
             updateNavUnreadBadge(total);
         }, () => updateNavUnreadBadge(0));
@@ -178,7 +180,8 @@ function switchAdminTab(tab) {
 
 async function showAdminFeedbackList() {
     const main = document.getElementById('main-content');
-    const tabsHtml = isAdminAccount() ? `<div class="admin-tabs"><button class="admin-tab" data-tab="chats" onclick="switchAdminTab('chats')">💬 Chats</button><button class="admin-tab active" data-tab="feedback" onclick="switchAdminTab('feedback')">📋 Feedback</button></div>` : '';
+    chatTab = 'feedback';
+    const tabsHtml = chatTabsMarkup();
     main.innerHTML = tabsHtml + '<div class="spinner"></div>';
     try {
         const snap = await db.collection('feedback').orderBy('createdAt', 'desc').get();
@@ -240,8 +243,9 @@ showChatsScreen = function() {
     // Gastmodus: Chat-Übersicht ist einsehbar, Schreiben bleibt über sendChatMessage() gesperrt.
     updateHeader('chats');
     qSetChatPageClass('chats');
+    chatTab = 'chats';
 
-    const tabsHtml = isAdminAccount() ? `<div class="admin-tabs"><button class="admin-tab active" data-tab="chats" onclick="switchAdminTab('chats')">💬 Chats</button><button class="admin-tab" data-tab="feedback" onclick="switchAdminTab('feedback')">📋 Feedback</button></div>` : '';
+    const tabsHtml = chatTabsMarkup();
     qSetLoading(tabsHtml + '<div class="chat-list-skeleton">' + skeletonCards(5) + '</div>');
 
     if (chatsUnsubscribe) chatsUnsubscribe();
@@ -249,6 +253,7 @@ showChatsScreen = function() {
         .where('participants', 'array-contains', currentUser.uid)
         .onSnapshot(async snap => {
             const docs = snap.docs
+                .filter(d => d.data().type !== 'favorite')
                 .filter(d => !qIsDeletedChat(d.id) && !d.data().deletedFor?.[currentUser.uid])
                 .map(d => ({ id: d.id, data: d.data() }))
                 .sort((a,b) => {

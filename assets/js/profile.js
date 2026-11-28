@@ -8,12 +8,14 @@ function showProfileScreen() {
             <p class="small-muted">${escapeHtml(currentUser?.email || '')}</p>
             ${isAdmin() ? '<span class="admin-badge">Admin</span>' : ''}
         </div>
+        <div class="card" onclick="navigateTo('favorites')"><strong>❤️ Favoriten</strong><p class="small-muted">Gespeicherte Minijobs (<span data-fav-count>0</span>)</p></div>
         <div class="card" onclick="navigateTo('my-jobs')"><strong>Meine Jobs</strong><p class="small-muted">Eigene Anzeigen verwalten</p></div>
         <div class="card" onclick="navigateTo('ratings')"><strong>Bewertungen</strong><p class="small-muted">Bewertungen ansehen</p></div>
         <div class="card" onclick="navigateTo('settings')"><strong>Einstellungen</strong><p class="small-muted">Radius, Währung, Design</p></div>
         <div class="card" onclick="navigateTo('edit-profile')"><strong>Profil bearbeiten</strong></div>
         
         <div class="settings-item" onclick="openCookieSettings()"><span>🍪 Cookies & Speicher</span><span>Ändern</span></div>
+        ${isAdmin() ? '<div class="settings-item" onclick="window.open(\'admin.html\',\'_blank\')"><span>🛡️ Admin-Bereich</span><span>Öffnen</span></div>' : ''}
         <div class="settings-item" onclick="window.open('datenschutz.html','_blank')"><span>🔐 Datenschutzerklärung</span><span>Öffnen</span></div>
         <div class="settings-item danger-link" onclick="deleteMyAccount()"><span>🗑️ Account löschen</span><span>Löschen</span></div>
 

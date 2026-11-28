@@ -8,7 +8,7 @@ function syncActiveNav(page) {
 }
 function updateHeader(page) {
     const c = document.getElementById('app-header-container');
-    const main = ['jobs','map','create','chats','profile','settings'];
+    const main = ['jobs','map','create','chats','favorites','profile','settings'];
     const back = !main.includes(page) && page !== 'login';
     if (page === 'login') { c.innerHTML = ''; return; }
     const toggle = typeof themeToggleMarkup === 'function' ? themeToggleMarkup() : '<div style="width:40px"></div>';
@@ -43,6 +43,7 @@ function navigateTo(page, data = null, addToHistory = true) {
         else if (page === 'map') showMapScreen();
         else if (page === 'create') showCreateJobScreen();
         else if (page === 'chats') showChatsScreen();
+        else if (page === 'favorites') showFavoritesScreen();
         else if (page === 'profile') showProfileScreen();
         else if (page === 'settings') showSettingsScreen();
         else if (page === 'job-detail') showJobDetailScreen(data);
