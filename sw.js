@@ -1,4 +1,4 @@
-const CACHE_NAME = 'minijob-finder-v9';
+const CACHE_NAME = 'minijob-finder-v21';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -24,6 +24,20 @@ const CORE_ASSETS = [
   './datenschutz.html'
 ,
   './passwort-zuruecksetzen.html'
+,
+  './admin.html'
+,
+  './assets/js/admin.js'
+,
+  './firestore.rules.admin-example'
+,
+  './assets/js/security-quality.js'
+,
+  './assets/js/minijob-limit.js'
+,
+  './assets/data/minijob-limit-fallback.json'
+,
+  './assets/js/job-kind.js'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE_ASSETS)).catch(() => null));

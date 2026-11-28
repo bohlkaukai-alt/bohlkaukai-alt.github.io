@@ -8,21 +8,243 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="description" content="MiniJob Finder Web-App">
     <link rel="manifest" href="manifest.json">
-
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&family=Poppins:wght@600;700;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <link rel="stylesheet" href="assets/css/style.css?v=v20">
+
+    <style id="critical-app-fallback-css">
+        :root {
+            --primary-blue: #2563EB;
+            --accent-orange: #F97316;
+            --success: #22C55E;
+            --danger: #EF4444;
+            --bg: #EEF4FF;
+            --bg-2: #F8FAFC;
+            --surface: rgba(255,255,255,.92);
+            --surface-solid: #FFFFFF;
+            --text: #0F172A;
+            --text-secondary: #64748B;
+            --border: rgba(15,23,42,.10);
+            --shadow-card: 0 18px 45px rgba(15, 23, 42, .12);
+            --chip-bg: rgba(37, 99, 235, .08);
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            min-height: 100%;
+            font-family: Nunito, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, var(--bg), var(--bg-2));
+            color: var(--text);
+        }
+        /* E-Mail-Verifizierung deaktiviert: kein verify-email-mode Zwang mehr. */
+        #app {
+            min-height: 100vh;
+            width: min(100%, 1180px);
+            margin: 0 auto;
+            padding: max(14px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+        }
+        .main-content {
+            width: 100%;
+            min-height: calc(100vh - 60px);
+        }
+        .form-page {
+            width: min(100%, 720px);
+            margin: 0 auto;
+            padding: 18px 0 28px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            box-shadow: var(--shadow-card);
+            padding: 18px;
+        }
+        .verify-email-card {
+            width: min(100%, 680px);
+            margin: 18px auto;
+            text-align: left;
+        }
+        .verify-email-card h2,
+        .form-page h2 {
+            font-family: Poppins, Nunito, system-ui, sans-serif;
+            font-size: clamp(28px, 7vw, 44px);
+            line-height: 1.05;
+            letter-spacing: -0.04em;
+            margin: 0 0 12px;
+        }
+        .verify-email-card p {
+            font-size: 16px;
+            line-height: 1.45;
+            margin: 8px 0;
+        }
+        .small-muted {
+            color: var(--text-secondary);
+            font-size: 13px !important;
+            word-break: break-word;
+        }
+        .btn {
+            appearance: none;
+            border: 0;
+            border-radius: 999px;
+            padding: 12px 15px;
+            font: inherit;
+            font-weight: 900;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin: 6px 6px 0 0;
+            text-decoration: none;
+        }
+        .btn-primary,
+        .btn-accent {
+            color: white;
+            background: linear-gradient(135deg, var(--primary-blue), #1D4ED8);
+        }
+        .btn-outline {
+            color: var(--primary-blue);
+            background: var(--chip-bg);
+            border: 1px solid rgba(37,99,235,.22);
+        }
+        .btn-danger {
+            color: white;
+            background: var(--danger);
+        }
+        .verification-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        .verify-status-box {
+            background: rgba(37,99,235,.07);
+            border: 1px solid rgba(37,99,235,.16);
+            border-radius: 18px;
+            padding: 12px;
+            margin: 14px 0;
+        }
+        .hidden { display: none !important; }
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: max(22px, env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            z-index: 99999;
+            background: #0F172A;
+            color: white;
+            border-radius: 999px;
+            padding: 11px 15px;
+            box-shadow: 0 12px 32px rgba(0,0,0,.25);
+            font-weight: 800;
+            max-width: calc(100vw - 28px);
+            text-align: center;
+        }
+        .app-footer {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            padding: 18px 8px;
+            font-size: 13px;
+        }
+        .app-footer a {
+            color: var(--primary-blue);
+            font-weight: 800;
+            text-decoration: none;
+        }
+        .app-footer a:hover { text-decoration: underline; }
+        @media (max-width: 640px) {
+            #app { padding-left: 14px; padding-right: 14px; }
+            .card { border-radius: 22px; padding: 16px; }
+            .btn { width: 100%; margin-right: 0; }
+            .verification-actions { display: grid; grid-template-columns: 1fr; }
+        }
+            /* critical-mobile-ui-fallback */
+
+        @media (max-width: 760px) {
+            #app {
+                width: 100%;
+                max-width: none;
+                min-height: 100dvh;
+                padding: max(10px, env(safe-area-inset-top)) 10px 0;
+            }
+            .bottom-nav {
+                position: fixed !important;
+                left: 10px;
+                right: 10px;
+                bottom: max(8px, env(safe-area-inset-bottom));
+                z-index: 1000;
+                width: auto;
+                min-height: 68px;
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 4px;
+                padding: 7px;
+                border-radius: 26px;
+                background: rgba(255,255,255,.92);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                border: 1px solid var(--border);
+                box-shadow: 0 18px 48px rgba(15, 23, 42, 0.22);
+            }
+            .bottom-nav.hidden,
+            body.is-chat-open .bottom-nav {
+                display: none !important;
+            }
+            .nav-item {
+                min-width: 0;
+                min-height: 54px;
+                padding: 5px 2px;
+                border-radius: 19px;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                align-items: center;
+                justify-content: center;
+                font-size: 11px;
+                font-weight: 900;
+            }
+            .card {
+                border-radius: 22px;
+                padding: 15px;
+            }
+            .form-input,
+            .form-textarea {
+                width: 100%;
+                min-height: 48px;
+                font-size: 16px !important;
+                border-radius: 16px;
+                padding: 13px 14px;
+            }
+            .btn {
+                min-height: 46px;
+                border-radius: 999px;
+                font-size: 15px;
+                font-weight: 900;
+            }
+            .modal-overlay {
+                align-items: flex-end;
+                padding: 10px;
+            }
+            .modal-content {
+                width: 100%;
+                max-width: none;
+                max-height: 88vh;
+                overflow-y: auto;
+                border-radius: 26px 26px 18px 18px;
+            }
+        }
+
+    </style>
 
     <script>
         (function () {
             try {
                 var theme = localStorage.getItem('app_theme') || 'light';
                 document.documentElement.setAttribute('data-theme', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-            try {
+
                 var ua = navigator.userAgent || '';
                 var width = Math.min(window.innerWidth || screen.width || 0, screen.width || window.innerWidth || 0);
                 var isIPad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -34,25 +256,37 @@
                 document.documentElement.setAttribute('data-device', device);
                 document.documentElement.setAttribute('data-orientation', window.innerWidth > window.innerHeight ? 'landscape' : 'portrait');
             } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
                 document.documentElement.setAttribute('data-device', 'desktop');
             }
         })();
     </script>
-    <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body data-theme="light" data-device="desktop" data-orientation="landscape">
-<script>
-    (function () {
-        try {
-            var theme = localStorage.getItem('app_theme') || 'light';
-            var device = document.documentElement.getAttribute('data-device') || 'desktop';
-            var orientation = document.documentElement.getAttribute('data-orientation') || 'landscape';
-            document.body.setAttribute('data-theme', theme);
-            document.body.setAttribute('data-device', device);
-            document.body.setAttribute('data-orientation', orientation);
-        } catch (e) {}
-    })();
+
+<script id="verify-email-removal-boot">
+(function () {
+    try {
+        document.documentElement.classList.remove('verify-email-mode');
+        document.addEventListener('DOMContentLoaded', function () {
+            document.body.classList.remove('verify-email-mode');
+            var nav = document.getElementById('bottom-nav');
+            if (nav && nav.style.display === 'none') nav.style.display = '';
+        });
+        if ('caches' in window) {
+            caches.keys().then(function(keys) {
+                return Promise.all(keys.filter(function(k){ return /^minijob-finder-v\d+/.test(k) && k !== 'minijob-finder-v21'; }).map(function(k){ return caches.delete(k); }));
+            }).catch(function(){});
+        }
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(regs) {
+                regs.forEach(function(reg) { reg.update && reg.update(); });
+            }).catch(function(){});
+        }
+    } catch(e) {}
+})();
 </script>
+
+<body data-theme="light" data-device="desktop" data-orientation="landscape">
 <div id="app">
     <div id="app-header-container"></div>
     <div class="main-content" id="main-content"></div>
@@ -66,10 +300,21 @@
 </div>
 <input type="file" id="chat-image-upload" accept="image/*" style="display:none">
 
+<script>
+    (function () {
+        try {
+            document.body.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') || 'light');
+            document.body.setAttribute('data-device', document.documentElement.getAttribute('data-device') || 'desktop');
+            document.body.setAttribute('data-orientation', document.documentElement.getAttribute('data-orientation') || 'landscape');
+        } catch (e) {}
+    })();
+</script>
+
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <script>
     window.MINIJOB_FIREBASE_CONFIG = {
         apiKey: "AIzaSyBx57dh1O6NoLahmoYFSm0byLzzyKJKhj8",
@@ -81,32 +326,26 @@
     };
     window.MINIJOB_BACKEND_MODE = "firebase";
 </script>
-<!-- Config/Core -->
-<script src="assets/js/core.js"></script>
-<script src="assets/js/backend.js"></script>
 
-<!-- UI Components -->
-<script src="assets/js/device.js"></script>
-<script src="assets/js/theme.js"></script>
-<script src="assets/js/navigation.js"></script>
-
-<!-- Utils -->
-<script src="assets/js/cookies.js"></script>
-<script src="assets/js/social.js"></script>
-
-<!-- Services -->
-<script src="assets/js/auth.js"></script>
-<script src="assets/js/chat.js"></script>
-<script src="assets/js/notifications.js"></script>
-
-<!-- Features -->
-<script src="assets/js/jobs.js"></script>
-<script src="assets/js/map.js"></script>
-<script src="assets/js/profile.js"></script>
-<script src="assets/js/features.js"></script>
-<script src="assets/js/quality.js"></script>
-
-<!-- App Init -->
-<script src="assets/js/app-init.js"></script>
+<script src="assets/js/core.js?v=v18"></script>
+<script src="assets/js/backend.js?v=v18"></script>
+<script src="assets/js/device.js?v=v18"></script>
+<script src="assets/js/theme.js?v=v18"></script>
+<script src="assets/js/navigation.js?v=v18"></script>
+<script src="assets/js/cookies.js?v=v18"></script>
+<script src="assets/js/social.js?v=v18"></script>
+<script src="assets/js/auth.js?v=v18"></script>
+<script src="assets/js/chat.js?v=v18"></script>
+<script src="assets/js/notifications.js?v=v18"></script>
+<script src="assets/js/jobs.js?v=v19"></script>
+<script src="assets/js/map.js?v=v18"></script>
+<script src="assets/js/profile.js?v=v18"></script>
+<script src="assets/js/features.js?v=v19"></script>
+<script src="assets/js/quality.js?v=v19"></script>
+<script src="assets/js/security-quality.js?v=v18"></script>
+<script src="assets/js/minijob-limit.js?v=v18"></script>
+<script src="assets/js/job-kind.js?v=v18"></script>
+<script src="assets/js/remove-verify-email.js?v=v18"></script>
+<script src="assets/js/app-init.js?v=v18"></script>
 </body>
 </html>
