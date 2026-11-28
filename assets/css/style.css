@@ -11,9 +11,11 @@
     --radius: 22px;
     --radius-sm: 14px;
     --app-width: 480px;
-    --shadow-soft: 0 18px 48px rgba(15, 23, 42, 0.12);
-    --shadow-card: 0 10px 26px rgba(15, 23, 42, 0.08);
-    --transition: 180ms ease;
+    --shadow-soft: 0 10px 32px rgba(15, 23, 42, 0.08);
+    --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.05);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --transition: 220ms var(--ease-out);
 }
 
 html[data-theme="light"],
@@ -56,15 +58,16 @@ body {
     min-height: 100%;
     font-family: 'Nunito', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background:
-        radial-gradient(circle at top left, rgba(37, 99, 235, 0.22), transparent 32%),
-        radial-gradient(circle at top right, rgba(249, 115, 22, 0.18), transparent 30%),
-        linear-gradient(135deg, var(--bg), var(--bg-2));
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.10), transparent 42%),
+        radial-gradient(circle at top right, rgba(249, 115, 22, 0.07), transparent 40%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
     color: var(--text);
     display: flex;
     justify-content: center;
     transition: background var(--transition), color var(--transition);
 }
 
+/* Ruhiger Hintergrund: das alte Gitter-Overlay wirkte „generiert". */
 body::before {
     content: '';
     position: fixed;
@@ -72,7 +75,7 @@ body::before {
     pointer-events: none;
     background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
     background-size: 34px 34px;
-    opacity: 0.18;
+    opacity: 0;
 }
 
 #app {
@@ -171,11 +174,18 @@ body::before {
     overflow-y: auto;
     padding-bottom: 8px;
     scroll-behavior: smooth;
-    transition: opacity .2s ease, transform .2s ease;
+    overscroll-behavior: contain;
+    transition: opacity .32s var(--ease-out), transform .32s var(--ease-out);
 }
 .main-content.page-fade-out {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px) scale(0.995);
+}
+
+/* Fix: das große min-height aus dem Critical-CSS schob die Bottom-Navigation
+   auf Tablets unter die Clip-Grenze von #app (unsichtbare Leiste). */
+#app > .main-content {
+    min-height: 0;
 }
 
 .main-content::-webkit-scrollbar,
@@ -187,8 +197,8 @@ body::before {
 .bottom-nav {
     margin: 8px 12px calc(10px + env(safe-area-inset-bottom));
     background: var(--nav-bg);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
     border: 1px solid var(--border);
     border-radius: 28px;
     display: flex;
@@ -236,8 +246,8 @@ body::before {
 }
 
 .card:hover {
-    border-color: rgba(37, 99, 235, 0.24);
-    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
+    border-color: rgba(37, 99, 235, 0.20);
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.09);
 }
 
 .card h2,
@@ -2021,4 +2031,1026 @@ input[type="email"].form-input:invalid {
 /* Passwort-Hinweis wird nur beim Registrieren angezeigt. */
 .password-hint:not([data-password-hint-for="reg-password"]) {
     display: none !important;
+}
+
+/* ---------- Admin Github Jobs Update ---------- */
+.admin-page {
+    width: 100%;
+    min-height: 100vh;
+    padding: max(18px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.16), transparent 34%), linear-gradient(135deg, var(--bg), var(--bg-2));
+}
+.admin-shell { width: min(1280px, 100%); margin: 0 auto; }
+.admin-topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+.admin-topbar h1 { font-family: 'Poppins', sans-serif; font-size: clamp(26px, 4vw, 42px); letter-spacing: -0.04em; }
+.admin-user-chip { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 8px 10px; box-shadow: var(--shadow-card); }
+.admin-user-chip small { display: block; color: var(--text-secondary); font-size: 11px; }
+.admin-login-card, .admin-denied-card { max-width: 620px; margin: 20px auto; cursor: auto; }
+.admin-help { margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
+.admin-toolbar { display: grid; grid-template-columns: minmax(220px, 1fr) 190px 190px auto; gap: 12px; align-items: end; cursor: auto; }
+.admin-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.admin-stats-grid .card { cursor: auto; text-align: center; }
+.admin-stats-grid strong { display: block; font-size: 28px; }
+.admin-stats-grid span { color: var(--text-secondary); font-weight: 800; }
+.admin-job-list { display: grid; gap: 12px; }
+.admin-job-card { cursor: auto; }
+.admin-job-card.is-deleted { opacity: .76; }
+.admin-job-head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; margin-bottom: 8px; }
+.admin-job-head h3 { font-size: 19px; line-height: 1.18; }
+.admin-status-pill { border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 900; background: var(--chip-bg); border: 1px solid var(--border); white-space: nowrap; }
+.admin-status-offen { color: var(--success); }
+.admin-status-reserviert { color: var(--accent-orange); }
+.admin-status-erledigt { color: var(--primary-blue); }
+.admin-status-deleted { color: var(--danger); }
+.admin-job-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.admin-job-meta span { background: var(--chip-bg); border: 1px solid var(--border); border-radius: 999px; padding: 5px 9px; font-size: 12px; color: var(--text-secondary); font-weight: 800; }
+.admin-delete-info { margin-top: 10px; padding: 10px 12px; border: 1px solid rgba(239, 68, 68, 0.24); background: rgba(239, 68, 68, 0.08); border-radius: 14px; font-size: 13px; }
+.admin-delete-info span { color: var(--text-secondary); font-size: 12px; }
+.admin-job-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.admin-detail-modal { max-width: min(760px, calc(100vw - 28px)); }
+.admin-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.admin-detail-grid div { background: var(--chip-bg); border: 1px solid var(--border); border-radius: 14px; padding: 9px 10px; min-width: 0; }
+.admin-detail-grid strong { display: block; font-size: 12px; color: var(--text-secondary); }
+.admin-detail-grid span { display: block; word-break: break-word; font-weight: 800; }
+@media (max-width: 760px) {
+    .admin-topbar { flex-direction: column; }
+    .admin-toolbar { grid-template-columns: 1fr; }
+    .admin-stats-grid { grid-template-columns: 1fr; }
+    .admin-job-head { flex-direction: column; }
+    .admin-detail-grid { grid-template-columns: 1fr; }
+    .admin-user-chip { width: 100%; justify-content: space-between; }
+}
+
+/* ---------- Security Quality Patch ---------- */
+.address-suggestions {
+    display: none;
+    margin: -8px 0 12px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    max-height: 260px;
+    overflow-y: auto;
+}
+.address-suggestions.open { display: block; }
+.address-suggestions button {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+}
+.address-suggestions button:hover { background: var(--chip-bg); }
+.verify-email-card { max-width: 620px; margin: 18px auto; }
+.admin-toolbar { grid-template-columns: minmax(220px, 1fr) 190px 190px auto auto; }
+@media (max-width: 900px) {
+    .admin-toolbar { grid-template-columns: 1fr; }
+}
+
+
+/* ---------- Dynamic Minijob Limit Update ---------- */
+.minijob-limit-hint,
+.admin-limit-info {
+    margin: -6px 0 12px;
+    padding: 10px 12px;
+    border: 1px solid rgba(37, 99, 235, 0.18);
+    background: rgba(37, 99, 235, 0.07);
+    border-radius: 14px;
+    color: var(--text);
+    font-size: 13px;
+}
+
+.minijob-limit-hint strong,
+.admin-limit-info strong {
+    color: var(--primary-blue);
+}
+
+.minijob-limit-hint small {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+
+/* ---------- Verify Email Layout Fix ---------- */
+body.verify-email-mode .bottom-nav,
+body.verify-email-mode #bottom-nav {
+    display: none !important;
+}
+
+.verify-email-page {
+    width: min(100%, 720px);
+    margin: 0 auto;
+    padding: max(22px, env(safe-area-inset-top)) 14px max(26px, env(safe-area-inset-bottom));
+}
+
+.verify-email-card {
+    cursor: auto !important;
+}
+
+.verify-email-card h2 {
+    font-family: 'Poppins', 'Nunito', system-ui, sans-serif;
+    font-size: clamp(28px, 7vw, 44px);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+}
+
+.verify-status-box {
+    background: rgba(37,99,235,.07);
+    border: 1px solid rgba(37,99,235,.16);
+    border-radius: 18px;
+    padding: 12px;
+    margin: 14px 0;
+}
+
+.verification-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+@media (max-width: 640px) {
+    .verification-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ---------- Mobile UI Optimization Update ---------- */
+@media (max-width: 760px) {
+    html {
+        width: 100%;
+        min-height: 100%;
+        overflow-x: hidden;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        background:
+            radial-gradient(circle at top left, rgba(37, 99, 235, 0.09), transparent 45%),
+            linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+        color: var(--text);
+        font-family: 'Nunito', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    #app {
+        width: 100%;
+        max-width: none;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: max(10px, env(safe-area-inset-top)) 10px 0;
+        margin: 0;
+    }
+
+    .main-content {
+        width: 100%;
+        padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+
+    .app-header {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        min-height: 58px;
+        margin: 0 -10px 8px;
+        padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+        border-radius: 0 0 22px 22px;
+        background: rgba(255, 255, 255, 0.88);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    html[data-theme="dark"] .app-header,
+    body[data-theme="dark"] .app-header {
+        background: rgba(15, 23, 42, 0.88);
+    }
+
+    .app-header h1 {
+        font-size: 21px;
+        line-height: 1.1;
+        letter-spacing: -0.04em;
+        max-width: calc(100vw - 116px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .header-title {
+        font-size: 16px;
+        font-weight: 900;
+    }
+
+    .back-arrow,
+    .icon-circle {
+        min-width: 42px;
+        min-height: 42px;
+        width: 42px;
+        height: 42px;
+        border-radius: 15px;
+    }
+
+    .card,
+    .job-card,
+    .profile-card,
+    .settings-card,
+    .admin-job-card {
+        width: 100%;
+        border-radius: 22px;
+        padding: 15px;
+        margin-left: 0;
+        margin-right: 0;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.10);
+    }
+
+    .jobs-grid,
+    #jobs-list {
+        display: grid;
+        grid-template-columns: 1fr !important;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .job-card h3,
+    .card h3 {
+        font-size: 18px;
+        line-height: 1.22;
+        margin-bottom: 6px;
+    }
+
+    .job-card p,
+    .card p {
+        font-size: 14px;
+        line-height: 1.42;
+    }
+
+    .job-meta,
+    .admin-job-meta {
+        gap: 6px;
+    }
+
+    .job-meta span,
+    .admin-job-meta span,
+    .chip,
+    .filter-chip {
+        font-size: 12px;
+        padding: 7px 9px;
+        border-radius: 999px;
+    }
+
+    .filter-scroll {
+        display: flex;
+        gap: 7px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 2px 2px 8px;
+        margin: 0;
+    }
+
+    .filter-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    .filter-chip {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .start-type-buttons,
+    .job-type-selector {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        border-radius: 18px;
+        padding: 5px;
+    }
+
+    .job-type-selector {
+        grid-template-columns: 1fr 1fr;
+        margin-bottom: 12px;
+    }
+
+    .start-type-btn,
+    .type-option {
+        min-height: 42px;
+        font-size: 12px;
+        padding: 8px 6px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .form-page,
+    .auth-page,
+    .profile-page,
+    .settings-page {
+        width: 100%;
+        max-width: none;
+        padding: 8px 0 18px;
+    }
+
+    .form-page h2,
+    .auth-page h2,
+    .profile-page h2,
+    .settings-page h2 {
+        font-family: 'Poppins', 'Nunito', system-ui, sans-serif;
+        font-size: clamp(27px, 8vw, 36px);
+        line-height: 1.06;
+        letter-spacing: -0.045em;
+        margin: 4px 0 14px;
+    }
+
+    .form-input,
+    .form-textarea,
+    select.form-input,
+    input.form-input,
+    textarea.form-textarea {
+        width: 100%;
+        min-height: 48px;
+        font-size: 16px !important;
+        border-radius: 16px;
+        padding: 13px 14px;
+        margin-bottom: 10px;
+    }
+
+    .form-textarea {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .btn {
+        min-height: 46px;
+        border-radius: 999px;
+        font-size: 15px;
+        font-weight: 900;
+        padding: 12px 15px;
+    }
+
+    .form-page > .btn,
+    .auth-page .btn,
+    .modal-content .btn,
+    .verify-email-card .btn {
+        width: 100%;
+        margin-right: 0;
+    }
+
+    .bottom-nav {
+        position: fixed !important;
+        left: 10px;
+        right: 10px;
+        bottom: max(8px, env(safe-area-inset-bottom));
+        z-index: 1000;
+        width: auto;
+        min-height: 68px;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px;
+        padding: 7px;
+        border-radius: 26px;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--border);
+        box-shadow: 0 18px 48px rgba(15, 23, 42, 0.22);
+    }
+
+    html[data-theme="dark"] .bottom-nav,
+    body[data-theme="dark"] .bottom-nav {
+        background: rgba(15, 23, 42, 0.92);
+    }
+
+    .bottom-nav.hidden {
+        display: none !important;
+    }
+
+    .nav-item {
+        min-width: 0;
+        min-height: 54px;
+        padding: 5px 2px;
+        border-radius: 19px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 900;
+    }
+
+    .nav-item .material-icons {
+        font-size: 24px;
+        line-height: 1;
+    }
+
+    .nav-item span:last-child {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .nav-item.active {
+        background: var(--chip-bg);
+        color: var(--primary-blue);
+    }
+
+    .map-container,
+    #job-map {
+        height: calc(100vh - 172px) !important;
+        height: calc(100dvh - 172px) !important;
+        min-height: 420px;
+        border-radius: 24px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-card);
+    }
+
+    .map-filter-toggle {
+        top: max(72px, calc(env(safe-area-inset-top) + 62px));
+        right: 18px;
+        width: 46px;
+        height: 46px;
+        z-index: 600;
+        border-radius: 16px;
+    }
+
+    .map-filter-bar {
+        left: 10px;
+        right: 10px;
+        top: max(68px, calc(env(safe-area-inset-top) + 58px));
+        width: auto;
+        border-radius: 20px;
+        max-height: 42vh;
+        overflow: auto;
+    }
+
+    .map-filters {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 7px;
+        padding: 8px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .category-filter-btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        min-height: 38px;
+    }
+
+    .modal-overlay {
+        align-items: flex-end;
+        padding: 10px;
+        z-index: 5000;
+    }
+
+    .modal-content {
+        width: 100%;
+        max-width: none;
+        max-height: min(88vh, 760px);
+        overflow-y: auto;
+        border-radius: 26px 26px 18px 18px;
+        padding: 18px;
+        margin: 0;
+        box-shadow: 0 -18px 60px rgba(15, 23, 42, .22);
+    }
+
+    .modal-content h2 {
+        font-size: 24px;
+        line-height: 1.1;
+        margin-bottom: 10px;
+    }
+
+    .chat-list,
+    .chat-overview-list {
+        display: grid;
+        gap: 10px;
+    }
+
+    .chat-item,
+    .chat-row {
+        border-radius: 20px;
+        padding: 12px;
+    }
+
+    .chat-screen,
+    .chat-page {
+        height: calc(100vh - 80px);
+        height: calc(100dvh - 80px);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chat-messages {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding-bottom: 10px;
+    }
+
+    .chat-input-bar {
+        position: sticky;
+        bottom: 0;
+        padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+        background: linear-gradient(to top, var(--bg) 70%, transparent);
+    }
+
+    body.is-chat-open #app {
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+
+    body.is-chat-open .bottom-nav {
+        display: none !important;
+    }
+
+    .app-footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px 12px;
+        padding: 16px 8px 96px;
+        font-size: 12px;
+        line-height: 1.3;
+    }
+
+    .app-footer a {
+        color: var(--primary-blue);
+        text-decoration: none;
+        font-weight: 900;
+    }
+
+    .legal-page,
+    .admin-page {
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: max(14px, env(safe-area-inset-top)) 10px max(18px, env(safe-area-inset-bottom));
+    }
+
+    .legal-card,
+    .admin-shell,
+    .reset-password-card {
+        width: 100%;
+        max-width: none;
+    }
+
+    .legal-card {
+        border-radius: 24px;
+        padding: 16px;
+    }
+
+    .legal-card h1,
+    .admin-topbar h1 {
+        font-size: clamp(28px, 9vw, 40px);
+        line-height: 1.05;
+        letter-spacing: -0.045em;
+    }
+
+    .admin-topbar {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .admin-toolbar {
+        grid-template-columns: 1fr !important;
+        gap: 10px;
+        padding: 14px;
+    }
+
+    .admin-stats-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .admin-job-head,
+    .admin-job-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .admin-job-actions .btn {
+        width: 100%;
+    }
+
+    .admin-user-chip {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .address-suggestions {
+        position: relative;
+        z-index: 30;
+        margin-top: -6px;
+        border-radius: 18px;
+        max-height: 230px;
+    }
+
+    .minijob-limit-hint {
+        margin-top: -6px;
+        margin-bottom: 12px;
+        font-size: 12px;
+    }
+
+    .password-hint {
+        border-radius: 18px;
+        font-size: 12px;
+    }
+
+    .verify-email-page {
+        padding: max(18px, env(safe-area-inset-top)) 0 max(20px, env(safe-area-inset-bottom));
+    }
+
+    .verify-email-card {
+        width: 100%;
+        border-radius: 24px;
+        padding: 17px;
+    }
+
+    .verify-email-card h2 {
+        font-size: clamp(30px, 9vw, 42px);
+    }
+
+    .verification-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .verification-actions .btn {
+        width: 100%;
+        margin: 0;
+    }
+
+    .toast {
+        left: 10px;
+        right: 10px;
+        bottom: calc(82px + env(safe-area-inset-bottom));
+        transform: none;
+        width: auto;
+        max-width: none;
+        border-radius: 18px;
+        font-size: 13px;
+        line-height: 1.35;
+    }
+
+    body.verify-email-mode .toast,
+    body.is-chat-open .toast {
+        bottom: max(18px, env(safe-area-inset-bottom));
+    }
+}
+
+@media (max-width: 380px) {
+    .nav-item {
+        font-size: 10px;
+    }
+
+    .nav-item .material-icons {
+        font-size: 22px;
+    }
+
+    .app-header h1 {
+        font-size: 19px;
+    }
+
+    .btn {
+        font-size: 14px;
+    }
+}
+
+
+/* ---------- Remove Email Verification Update ---------- */
+/* E-Mail-Verifizierung ist deaktiviert. */
+body.verify-email-mode {
+    display: block;
+}
+
+
+/* ---------- Job Kind Dropdown Update ---------- */
+.form-label {
+    display: block;
+    margin: 8px 2px 6px;
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--text-secondary);
+}
+
+.job-kind-select {
+    font-weight: 850;
+}
+
+.job-kind-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 900;
+    background: rgba(37, 99, 235, 0.10);
+    color: var(--primary-blue);
+    border: 1px solid rgba(37, 99, 235, 0.16);
+}
+
+.detail-job-kind {
+    font-weight: 900;
+    color: var(--primary-blue);
+}
+
+@media (max-width: 760px) {
+    .form-label {
+        font-size: 12px;
+        margin-top: 10px;
+    }
+
+    .job-kind-badge {
+        font-size: 11px;
+        padding: 6px 8px;
+    }
+}
+
+/* ---------- Tablet: fixe Bottom-Navigation (starr, Content scrollt dahinter) ---------- */
+html[data-device="tablet"] .bottom-nav,
+body[data-device="tablet"] .bottom-nav {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 1000;
+    width: min(calc(100% - 48px), 900px);
+    margin: 0;
+}
+
+html[data-device="tablet"] #app,
+body[data-device="tablet"] #app {
+    padding-bottom: 0;
+}
+
+html[data-device="tablet"] .main-content,
+body[data-device="tablet"] .main-content {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* Toast über der fixen Leiste platzieren (schlägt das Critical-CSS in index.html). */
+body[data-device="tablet"] .toast,
+body[data-device="mobile"] .toast {
+    bottom: max(104px, calc(env(safe-area-inset-bottom) + 96px));
+}
+
+@media (max-width: 760px) {
+    body .toast {
+        bottom: max(104px, calc(env(safe-area-inset-bottom) + 96px));
+    }
+}
+
+/* Im Chat ist die Leiste ausgeblendet -> Platz braucht hier niemand. */
+body.is-chat-open .main-content {
+    padding-bottom: 16px;
+}
+
+body.is-chat-open .toast {
+    bottom: max(18px, env(safe-area-inset-bottom));
+}
+
+/* ---------- Feinere Interaktionen & Animationen ---------- */
+@keyframes cardIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+#jobs-list .card,
+.jobs-grid .card {
+    animation: cardIn 0.5s var(--ease-out) backwards;
+}
+#jobs-list .card:nth-child(2), .jobs-grid .card:nth-child(2) { animation-delay: 45ms; }
+#jobs-list .card:nth-child(3), .jobs-grid .card:nth-child(3) { animation-delay: 90ms; }
+#jobs-list .card:nth-child(4), .jobs-grid .card:nth-child(4) { animation-delay: 135ms; }
+#jobs-list .card:nth-child(5), .jobs-grid .card:nth-child(5) { animation-delay: 180ms; }
+#jobs-list .card:nth-child(6), .jobs-grid .card:nth-child(6) { animation-delay: 225ms; }
+#jobs-list .card:nth-child(7), .jobs-grid .card:nth-child(7) { animation-delay: 270ms; }
+#jobs-list .card:nth-child(8), .jobs-grid .card:nth-child(8) { animation-delay: 315ms; }
+
+@keyframes toastFade {
+    from { opacity: 0; filter: blur(6px); }
+    to { opacity: 1; filter: blur(0); }
+}
+
+.toast {
+    animation: toastFade 0.35s var(--ease-out);
+}
+
+.btn {
+    transition: transform var(--transition), box-shadow var(--transition), background var(--transition), border-color var(--transition);
+}
+
+.btn:active {
+    transform: scale(0.97);
+}
+
+.nav-item:active {
+    transform: scale(0.92);
+}
+
+.nav-item .material-icons {
+    transition: transform 0.28s var(--ease-spring);
+}
+
+.nav-item.active .material-icons {
+    transform: translateY(-1px) scale(1.08);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .card:hover {
+        transform: translateY(-3px);
+    }
+}
+
+.card:active {
+    transform: scale(0.985);
+}
+
+::selection {
+    background: rgba(37, 99, 235, 0.18);
+}
+
+:focus-visible {
+    outline: 2px solid var(--primary-blue);
+    outline-offset: 2px;
+}
+
+/* ---------- Ruhigeres, „menschlicheres" Design + Mikro-Animationen ---------- */
+
+/* Hinweis-Karte im Gastmodus: dezent statt knallorange. */
+.guest-note {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.07), rgba(249, 115, 22, 0.06));
+    border-color: rgba(37, 99, 235, 0.18);
+    cursor: auto;
+}
+.guest-note strong { color: var(--primary-blue); }
+
+/* Desktop-Seitenleiste: aktiver Punkt flach statt Glitzer-Verlauf. */
+html[data-device="desktop"] .nav-item.active,
+body[data-device="desktop"] .nav-item.active {
+    background: rgba(37, 99, 235, 0.10);
+    color: var(--primary-blue);
+    box-shadow: none;
+}
+html[data-device="desktop"] .nav-item.active .material-icons,
+body[data-device="desktop"] .nav-item.active .material-icons { color: var(--primary-blue); }
+
+/* Seiteninhalte blenden gestaffelt ein (ohne Job-Liste/Karte/Chat – die haben eigene Animationen). */
+@keyframes itemIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.main-content > *:not(#jobs-list):not(.jobs-grid):not(.map-container):not(.chat-shell):not(.chat-shell-private):not(.spinner):not(.tutorial-overlay) {
+    animation: itemIn 0.42s var(--ease-out) backwards;
+}
+.main-content > *:nth-child(2):not(#jobs-list) { animation-delay: 50ms; }
+.main-content > *:nth-child(3):not(#jobs-list) { animation-delay: 100ms; }
+.main-content > *:nth-child(4):not(#jobs-list) { animation-delay: 150ms; }
+.main-content > *:nth-child(5):not(#jobs-list) { animation-delay: 200ms; }
+.main-content > *:nth-child(6):not(#jobs-list) { animation-delay: 250ms; }
+
+/* Navigation fährt sanft ein – Tablet braucht eigene Keyframes (translateX(-50%) bleibt erhalten). */
+@keyframes navRise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes navRiseTablet {
+    from { opacity: 0; transform: translateX(-50%) translateY(18px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.bottom-nav {
+    animation: navRise 0.55s var(--ease-spring) 0.1s backwards;
+}
+html[data-device="tablet"] .bottom-nav,
+body[data-device="tablet"] .bottom-nav {
+    animation-name: navRiseTablet;
+}
+
+/* Header-Titel beim Seitenwechsel. */
+.app-header h1,
+.app-header .header-title {
+    animation: itemIn 0.4s var(--ease-out) backwards;
+}
+
+/* Buttons: Hover-Lift, aktiver Press-Feedback. */
+@media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+    }
+    .nav-item:hover:not(.active) {
+        background: rgba(37, 99, 235, 0.06);
+        color: var(--text);
+    }
+    .profile-avatar:hover {
+        transform: translateY(-2px) scale(1.03);
+    }
+    .settings-item:hover {
+        background: rgba(37, 99, 235, 0.05);
+    }
+    .chat-row:hover {
+        border-color: rgba(37, 99, 235, 0.22);
+    }
+    .filter-chip:hover:not(.active) {
+        border-color: rgba(37, 99, 235, 0.30);
+    }
+}
+
+.profile-avatar {
+    transition: transform 0.3s var(--ease-spring), box-shadow var(--transition);
+}
+
+.settings-item {
+    transition: background var(--transition), padding-left var(--transition);
+}
+.settings-item:active {
+    background: rgba(37, 99, 235, 0.08);
+}
+
+.chat-row:active {
+    transform: scale(0.99);
+}
+
+/* Listen-Einträge (Chats, Einstellungen) gleiten nacheinander herein. */
+.chat-list-page .chat-row,
+.chat-list-page .card {
+    animation: itemIn 0.4s var(--ease-out) backwards;
+}
+.chat-list-page > *:nth-child(2) { animation-delay: 45ms; }
+.chat-list-page > *:nth-child(3) { animation-delay: 90ms; }
+.chat-list-page > *:nth-child(4) { animation-delay: 135ms; }
+.chat-list-page > *:nth-child(5) { animation-delay: 180ms; }
+
+.settings-page .settings-item {
+    animation: itemIn 0.4s var(--ease-out) backwards;
+}
+.settings-page .settings-item:nth-child(1) { animation-delay: 40ms; }
+.settings-page .settings-item:nth-child(2) { animation-delay: 80ms; }
+.settings-page .settings-item:nth-child(3) { animation-delay: 120ms; }
+.settings-page .settings-item:nth-child(4) { animation-delay: 160ms; }
+.settings-page .settings-item:nth-child(5) { animation-delay: 200ms; }
+.settings-page .settings-item:nth-child(6) { animation-delay: 240ms; }
+.settings-page .settings-item:nth-child(7) { animation-delay: 280ms; }
+.settings-page .settings-item:nth-child(8) { animation-delay: 320ms; }
+
+/* Filter-Chips & Typ-Auswahl: kleines Tipp-Feedback. */
+.filter-chip:active,
+.type-option:active {
+    transform: scale(0.95);
+}
+.filter-chip,
+.type-option {
+    transition: transform 160ms var(--ease-spring), background var(--transition), border-color var(--transition), color var(--transition);
+}
+
+/* Stern-Bewertung: Pop beim Antippen. */
+.star {
+    transition: transform 0.22s var(--ease-spring), color var(--transition);
+}
+.star:active {
+    transform: scale(1.25);
+}
+
+/* Back-Pfeil in Unterseiten. */
+.back-arrow {
+    transition: transform 0.25s var(--ease-spring), background var(--transition);
+}
+.back-arrow:active {
+    transform: translateX(-3px) scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
