@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&family=Poppins:wght@600;700;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css?v=v25">
+    <link rel="stylesheet" href="assets/css/style.css?v=v29">
 
     <style id="critical-app-fallback-css">
         :root {
@@ -315,7 +315,7 @@
         });
         if ('caches' in window) {
             caches.keys().then(function(keys) {
-                return Promise.all(keys.filter(function(k){ return /^minijob-finder-v\d+/.test(k) && k !== 'minijob-finder-v26'; }).map(function(k){ return caches.delete(k); }));
+                return Promise.all(keys.filter(function(k){ return /^minijob-finder-v\d+/.test(k) && k !== 'minijob-finder-v30'; }).map(function(k){ return caches.delete(k); }));
             }).catch(function(){});
         }
         if ('serviceWorker' in navigator) {
@@ -375,17 +375,18 @@
 <script src="assets/js/backend.js?v=v18"></script>
 <script src="assets/js/device.js?v=v18"></script>
 <script src="assets/js/theme.js?v=v18"></script>
-<script src="assets/js/navigation.js?v=v19"></script>
+<script src="assets/js/navigation.js?v=v20"></script>
 <script src="assets/js/cookies.js?v=v18"></script>
 <script src="assets/js/social.js?v=v18"></script>
 <script src="assets/js/auth.js?v=v18"></script>
 <script src="assets/js/chat.js?v=v18"></script>
 <script src="assets/js/notifications.js?v=v18"></script>
-<script src="assets/js/jobs.js?v=v19"></script>
+<script src="assets/js/jobs.js?v=v20"></script>
 <script src="assets/js/map.js?v=v18"></script>
-<script src="assets/js/profile.js?v=v18"></script>
-<script src="assets/js/features.js?v=v19"></script>
-<script src="assets/js/quality.js?v=v19"></script>
+<script src="assets/js/profile.js?v=v19"></script>
+<script src="assets/js/features.js?v=v21"></script>
+<script src="assets/js/quality.js?v=v21"></script>
+<script src="assets/js/favorites.js?v=v20"></script>
 <script src="assets/js/security-quality.js?v=v18"></script>
 <script src="assets/js/minijob-limit.js?v=v18"></script>
 <script src="assets/js/job-kind.js?v=v18"></script>
