@@ -194,11 +194,11 @@ function mfStartLikeListener() {
     if (!currentUser || !db) return;
     favoriteLikeListener = db.collection('chats').where('participants', 'array-contains', currentUser.uid)
         .onSnapshot(snap => {
-            const ids = snap.docs.filter(d => d.data().type === 'favorite' && d.data().active !== false).map(d => d.id);
+            const ids = snap.docs.filter(d => d.data().type === 'favorite' && d.data().active !== false && d.data().ownerId === currentUser.uid).map(d => d.id);
             if (mfKnownLikeIds) {
                 snap.docChanges().forEach(change => {
                     const data = change.doc.data();
-                    if (change.type === 'added' && data.type === 'favorite' && data.active !== false && !mfKnownLikeIds.includes(change.doc.id)) {
+                    if (change.type === 'added' && data.type === 'favorite' && data.active !== false && data.ownerId === currentUser.uid && !mfKnownLikeIds.includes(change.doc.id)) {
                         mfShowLikeNotification(data.likerName || 'Jemand', data.jobTitle || '');
                     }
                 });
@@ -218,7 +218,7 @@ function showFavoriteNotifications() {
         .onSnapshot(snap => {
             const area = document.getElementById('mf-permission-area');
             if (area) area.innerHTML = mfPermissionMarkup();
-            const likes = snap.docs.filter(d => d.data().type === 'favorite' && d.data().active !== false);
+            const likes = snap.docs.filter(d => d.data().type === 'favorite' && d.data().active !== false && d.data().ownerId === currentUser.uid);
             if (!likes.length) {
                 main.innerHTML = chatTabsMarkup() + `<div id="mf-permission-area">${mfPermissionMarkup()}</div><div class="empty-state">Noch keine Favoriten-Benachrichtigungen. Wenn jemand deinen Minijob liket, erscheint es hier.</div>`;
                 return;

@@ -164,7 +164,7 @@ startUnreadBadgeListener = function() {
             let total = 0;
             snap.docs.forEach(d => {
                 const c = d.data();
-                if (c.type === 'favorite' && c.active === false) return;
+                if (c.type === 'favorite' && (c.active === false || c.ownerId !== currentUser.uid)) return;
                 if (qIsDeletedChat(d.id)) return;
                 total += Number(c.unreadCounts?.[currentUser.uid] || 0);
             });
